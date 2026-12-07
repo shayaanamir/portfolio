@@ -6,6 +6,7 @@ import { Vector3, Object3D, Material, MeshStandardMaterial, Mesh } from 'three';
 import { PerspectiveCamera, useGLTF } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import { BillboardContent } from './BillboardContent';
+import { cameraTravel } from './cameraTravel';
 
 // Zone type definition
 type Zone = {
@@ -143,6 +144,7 @@ function CameraRig({
         t.ease = isIntro ? easeInCubic : easeInOutSine;
         t.isIntro = isIntro;
         t.active = true;
+        cameraTravel.remaining = t.duration;
     };
 
     useEffect(() => {
@@ -221,8 +223,11 @@ function CameraRig({
             basePos.current.lerpVectors(t.fromPos, t.toPos, e);
             currentLook.current.lerpVectors(t.fromLook, t.toLook, e);
 
+            cameraTravel.remaining = Math.max(0, t.duration - t.elapsed);
+
             if (progress >= 1) {
                 t.active = false;
+                cameraTravel.remaining = 0;
                 if (t.isIntro) {
                     t.isIntro = false;
                     notifyIntroComplete();

@@ -141,4 +141,75 @@
 .billboard-glitch-out {
     animation: glitch-out 0.6s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
 }
-
+
+/* ── Idle logo float ───────────────────────────────────────────────
+   Two nested drifts with uneven waypoints and mismatched durations
+   (9s / 7s) combine into a wandering path. translate only — no
+   rotate/skew, which misbehave inside CSS3D's preserve-3d in Firefox. */
+@keyframes logo-float-x {
+    0%   { transform: translateX(0); }
+    22%  { transform: translateX(3cqmin); }
+    47%  { transform: translateX(-2cqmin); }
+    71%  { transform: translateX(1.5cqmin); }
+    100% { transform: translateX(0); }
+}
+
+@keyframes logo-float-y {
+    0%   { transform: translateY(0); }
+    31%  { transform: translateY(-3cqmin); }
+    58%  { transform: translateY(1.5cqmin); }
+    83%  { transform: translateY(-1cqmin); }
+    100% { transform: translateY(0); }
+}
+
+.logo-float-x {
+    animation: logo-float-x 9s ease-in-out infinite;
+}
+
+.logo-float-y {
+    animation: logo-float-y 7s ease-in-out infinite;
+}
+
+/* ── Home billboard idle glitch ────────────────────────────────────
+   A short burst every few seconds: colour-split text, a torn slice
+   of the name that jumps sideways, and a scanline flicker. */
+@keyframes home-glitch-split {
+    0%, 86%, 100% { text-shadow: none; filter: none; }
+    87% { text-shadow: -4px 0 #D92323, 4px 0 #00E5FF; filter: hue-rotate(40deg); }
+    89% { text-shadow: 3px 0 #D92323, -3px 0 #00E5FF; filter: none; }
+    91% { text-shadow: -2px 0 #D92323, 2px 0 #00E5FF; filter: hue-rotate(-60deg); }
+    93% { text-shadow: none; filter: none; }
+    95% { text-shadow: 2px 0 #00E5FF, -2px 0 #D92323; }
+    96% { text-shadow: none; }
+}
+
+@keyframes home-glitch-slice {
+    0%, 86%, 100% { clip-path: inset(100% 0 0 0); transform: translateX(0); }
+    87% { clip-path: inset(18% 0 62% 0); transform: translateX(14px); }
+    89% { clip-path: inset(55% 0 28% 0); transform: translateX(-12px); }
+    91% { clip-path: inset(35% 0 50% 0); transform: translateX(8px); }
+    93% { clip-path: inset(100% 0 0 0); transform: translateX(0); }
+    95% { clip-path: inset(70% 0 12% 0); transform: translateX(-6px); }
+    96% { clip-path: inset(100% 0 0 0); transform: translateX(0); }
+}
+
+@keyframes home-glitch-scan {
+    0%, 86%, 100% { opacity: 0; }
+    87%, 91% { opacity: 1; }
+    89% { opacity: 0.4; }
+    93% { opacity: 0; }
+    95% { opacity: 0.7; }
+    96% { opacity: 0; }
+}
+
+.home-glitch-split {
+    animation: home-glitch-split 4.5s steps(1, end) infinite;
+}
+
+.home-glitch-slice {
+    animation: home-glitch-slice 4.5s steps(1, end) infinite;
+}
+
+.home-glitch-scan {
+    animation: home-glitch-scan 4.5s steps(1, end) infinite;
+}

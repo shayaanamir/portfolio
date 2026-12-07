@@ -3,6 +3,68 @@ import { RansomText } from '../p5/RansomText';
 import { SlashDivider } from '../p5/SlashDivider';
 import './billboard_glitch.css';
 
+/** The HELLO, I'M / SHAYAAN AMIR block. Rendered twice: the real one, and a copy used as the torn glitch slice. */
+function NameBlock({ decorative = false }: { decorative?: boolean }) {
+  const Heading = decorative ? 'div' : 'h1';
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px' }}>
+      {/* "HELLO, I'M" ransom label */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+        <span
+          style={{
+            fontFamily: "'Roboto Mono', ui-monospace, monospace",
+            fontSize: '26px',
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: '0.42em',
+            color: '#D92323',
+          }}
+        >
+          HELLO, I'M
+        </span>
+      </div>
+
+      {/* Big name block */}
+      <Heading style={{ margin: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
+        <span style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <span
+            style={{
+              display: 'inline-block',
+              background: '#FFFFFF',
+              color: '#0D0D0D',
+              fontFamily: "'Archivo Black', Impact, sans-serif",
+              fontSize: '60px',
+              textTransform: 'uppercase',
+              lineHeight: 1,
+              padding: '6px 18px',
+              transform: 'rotate(-1.5deg)',
+              boxShadow: '6px 6px 0px #0D0D0D',
+            }}
+          >
+            SHAYAAN
+          </span>
+          <span
+            style={{
+              display: 'inline-block',
+              background: '#D92323',
+              color: '#FFFFFF',
+              fontFamily: "'Archivo Black', Impact, sans-serif",
+              fontSize: '80px',
+              textTransform: 'uppercase',
+              lineHeight: 1,
+              padding: '6px 18px',
+              transform: 'rotate(1deg)',
+              boxShadow: '6px 6px 0px #732424',
+            }}
+          >
+            AMIR
+          </span>
+        </span>
+      </Heading>
+    </div>
+  );
+}
+
 export function HomeContent() {
 
   return (
@@ -16,6 +78,7 @@ export function HomeContent() {
       background: '#0D0D0D',
       position: 'relative',
       overflow: 'hidden',
+      containerType: 'size', // float distances are in cqmin, relative to the billboard
     }}>
       {/* Halftone texture */}
       <div style={{
@@ -40,63 +103,24 @@ export function HomeContent() {
         opacity: 0.9,
       }} aria-hidden="true" />
 
-      {/* Single screen: HELLO, I'M / SHAYAAN AMIR */}
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px', zIndex: 5 }}>
-
-        {/* "HELLO, I'M" ransom label */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <span
-            style={{
-              fontFamily: "'Roboto Mono', ui-monospace, monospace",
-              fontSize: '26px',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.42em',
-              color: '#D92323',
-            }}
-          >
-            HELLO, I'M
-          </span>
+      {/* Single screen: HELLO, I'M / SHAYAAN AMIR, floating gently, with an occasional glitch burst */}
+      <div className="logo-float-x" style={{ position: 'relative', zIndex: 5 }}>
+        <div className="logo-float-y">
+          <div className="home-glitch-split" style={{ position: 'relative' }}>
+            <NameBlock />
+            {/* Torn slice: a copy of the block, clipped to a thin band and jolted sideways during bursts */}
+            <div className="home-glitch-slice" style={{ position: 'absolute', inset: 0, background: '#0D0D0D' }} aria-hidden="true">
+              <NameBlock decorative />
+            </div>
+          </div>
         </div>
-
-        {/* Big name block */}
-        <h1 style={{ margin: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
-          <span style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
-            <span
-              style={{
-                display: 'inline-block',
-                background: '#FFFFFF',
-                color: '#0D0D0D',
-                fontFamily: "'Archivo Black', Impact, sans-serif",
-                fontSize: '60px',
-                textTransform: 'uppercase',
-                lineHeight: 1,
-                padding: '6px 18px',
-                transform: 'rotate(-1.5deg)',
-                boxShadow: '6px 6px 0px #0D0D0D',
-              }}
-            >
-              SHAYAAN
-            </span>
-            <span
-              style={{
-                display: 'inline-block',
-                background: '#D92323',
-                color: '#FFFFFF',
-                fontFamily: "'Archivo Black', Impact, sans-serif",
-                fontSize: '80px',
-                textTransform: 'uppercase',
-                lineHeight: 1,
-                padding: '6px 18px',
-                transform: 'rotate(1deg)',
-                boxShadow: '6px 6px 0px #732424',
-              }}
-            >
-              AMIR
-            </span>
-          </span>
-        </h1>
       </div>
+
+      {/* Scanline flicker during bursts */}
+      <div className="home-glitch-scan" style={{
+        position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 6,
+        backgroundImage: 'repeating-linear-gradient(0deg, rgba(217,35,35,0.18) 0 2px, transparent 2px 6px)',
+      }} aria-hidden="true" />
     </div>
   );
 }

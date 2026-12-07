@@ -10,17 +10,25 @@ import { AboutContent } from '../Billboards/AboutContent';
 import { ProjectsContent } from '../Billboards/ProjectsContent';
 import { ExperienceContent } from '../Billboards/ExperienceContent';
 import { ContactContent } from '../Billboards/ContactContent';
+import { BillboardLogo } from '../Billboards/BillboardLogo';
+import { cameraTravel } from './cameraTravel';
 
 type BillboardContentProps = {
     sceneModel: Object3D;
     activeSection: string;
 };
 
+// A glitch-in waits (pending) until the camera is about to arrive.
+type GlitchAnimation = { startTime: number; type: 'in' | 'out'; pending: boolean };
+
 type BillboardData = {
     cssObject: CSS3DObject;
     element: HTMLDivElement;
+    contentLayer: HTMLDivElement;
+    logoLayer: HTMLDivElement;
+    glitchLayer: HTMLDivElement;
     section: string;
-    root: any;
+    root: { unmount: () => void };
 };
 
 export function BillboardContent({ sceneModel, activeSection }: BillboardContentProps) {
@@ -28,7 +36,7 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
     const css3DRendererRef = useRef<CSS3DRenderer | null>(null);
     const containerRef = useRef<HTMLDivElement | null>(null);
     const billboardsRef = useRef<Map<string, BillboardData>>(new Map());
-    const glitchAnimationsRef = useRef<Map<string, { startTime: number; type: 'in' | 'out' }>>(new Map());
+    const glitchAnimationsRef = useRef<Map<string, GlitchAnimation>>(new Map());
     const previousSectionRef = useRef<string>(''); // Track previous section
     const lastGlitchStepRef = useRef<Map<string, number>>(new Map());
 
@@ -110,14 +118,34 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
                 element.style.pointerEvents = 'auto';
                 element.style.boxSizing = 'border-box';
                 element.style.cursor = 'default';
-                const isInitialActive = section.toLowerCase() === activeSection.toLowerCase();
-                element.style.opacity = isInitialActive ? '1' : '0';
-                element.style.pointerEvents = isInitialActive ? 'auto' : 'none';
-                // Hidden billboards are skipped by the browser's paint/composite entirely
-                element.style.visibility = isInitialActive ? 'visible' : 'hidden';
+                element.style.position = 'relative';
 
-                const root = createRoot(element);
-                root.render(getReactContentForSection(section));
+                // Two stacked layers: the section content, and the idle logo shown while out of focus.
+                const contentLayer = createLayer();
+                const logoLayer = createLayer();
+                element.appendChild(contentLayer);
+                element.appendChild(logoLayer);
+                // Top layer for the transition's noise bars and scanlines
+                const glitchLayer = createLayer();
+                glitchLayer.style.pointerEvents = 'none';
+                glitchLayer.style.zIndex = '3';
+                glitchLayer.style.display = 'none';
+                element.appendChild(glitchLayer);
+
+                const contentRoot = createRoot(contentLayer);
+                contentRoot.render(getReactContentForSection(section));
+                const logoRoot = createRoot(logoLayer);
+                logoRoot.render(<BillboardLogo />);
+                const root = {
+                    unmount: () => {
+                        contentRoot.unmount();
+                        logoRoot.unmount();
+                    },
+                };
+
+                const isInitialActive = section.toLowerCase() === activeSection.toLowerCase();
+                showLayer(contentLayer, logoLayer, isInitialActive);
+                element.style.pointerEvents = isInitialActive ? 'auto' : 'none';
 
                 const cssObject = new CSS3DObject(element);
                 cssObject.position.copy(worldPos);
@@ -135,6 +163,9 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
                 billboardsRef.current.set(section.toLowerCase(), {
                     cssObject,
                     element,
+                    contentLayer,
+                    logoLayer,
+                    glitchLayer,
                     section: section.toLowerCase(),
                     root
                 });
@@ -146,9 +177,8 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
         // Ensure current active section billboard is visible immediately
         const activeBillboard = billboardsRef.current.get(activeSection.toLowerCase());
         if (activeBillboard) {
-            activeBillboard.element.style.opacity = '1';
+            showLayer(activeBillboard.contentLayer, activeBillboard.logoLayer, true);
             activeBillboard.element.style.pointerEvents = 'auto';
-            activeBillboard.element.style.visibility = 'visible';
         }
 
         return () => {
@@ -177,11 +207,18 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
         // Trigger glitch-out for previous section
         if (previousSection && previousSection !== currentSection) {
             const prevBillboard = billboardsRef.current.get(previousSection);
-            if (prevBillboard) {
+            const prevAnimation = glitchAnimationsRef.current.get(previousSection);
+            const prevShowingLogo = prevBillboard?.contentLayer.style.visibility === 'hidden';
+            if (prevBillboard && prevAnimation?.pending && prevShowingLogo) {
+                // Left before its glitch-in started: it is still showing the logo, nothing to undo.
+                glitchAnimationsRef.current.delete(previousSection);
+                prevBillboard.element.style.pointerEvents = 'none';
+            } else if (prevBillboard) {
                 lastGlitchStepRef.current.delete(previousSection);
                 glitchAnimationsRef.current.set(previousSection, {
                     startTime: performance.now(),
-                    type: 'out'
+                    type: 'out',
+                    pending: false,
                 });
                 prevBillboard.element.style.pointerEvents = 'none';
                 console.log(`❌ Triggering glitch-out for ${previousSection}`);
@@ -190,14 +227,20 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
 
         // Trigger glitch-in for current section
         const currentBillboard = billboardsRef.current.get(currentSection);
-        if (currentBillboard) {
+        const alreadyShowingContent = !!currentBillboard
+            && !glitchAnimationsRef.current.has(currentSection)
+            && currentBillboard.contentLayer.style.visibility === 'visible';
+        if (currentBillboard && alreadyShowingContent) {
+            // e.g. the initially active billboard: nothing to glitch in
+            currentBillboard.element.style.pointerEvents = 'auto';
+        } else if (currentBillboard) {
             lastGlitchStepRef.current.delete(currentSection);
             glitchAnimationsRef.current.set(currentSection, {
                 startTime: performance.now(),
-                type: 'in'
+                type: 'in',
+                pending: true,
             });
             currentBillboard.element.style.pointerEvents = 'auto';
-            currentBillboard.element.style.visibility = 'visible';
             console.log(`✅ Triggering glitch-in for ${currentSection}`);
         }
 
@@ -215,19 +258,19 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
                 const billboard = billboardsRef.current.get(section);
                 if (!billboard) return;
 
+                if (animation.pending) {
+                    // Hold the logo until the camera is nearly there, so the glitch plays on arrival.
+                    if (cameraTravel.remaining > GLITCH_LEAD_TIME) return;
+                    animation.pending = false;
+                    animation.startTime = now;
+                }
+
                 const elapsed = (now - animation.startTime) / 1000; // Convert to seconds
-                const duration = 0.5; // 500ms glitch duration
+                const duration = GLITCH_DURATION;
 
                 if (elapsed >= duration) {
                     // Animation complete
-                    if (animation.type === 'in') {
-                        billboard.element.style.opacity = '1';
-                        billboard.element.style.filter = 'none';
-                    } else {
-                        billboard.element.style.opacity = '0';
-                        billboard.element.style.filter = 'none';
-                        billboard.element.style.visibility = 'hidden';
-                    }
+                    finishGlitch(billboard, animation.type === 'in');
                     glitchAnimationsRef.current.delete(section);
                 } else {
                     // Animate glitch at a stepped ~20fps. Glitches read better choppy anyway,
@@ -235,7 +278,7 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
                     const step = Math.floor(elapsed * GLITCH_FPS);
                     if (step !== lastGlitchStepRef.current.get(section)) {
                         lastGlitchStepRef.current.set(section, step);
-                        applyGlitchEffect(billboard.element, elapsed / duration, animation.type);
+                        applyGlitchEffect(billboard, elapsed / duration, animation.type);
                     }
                 }
             });
@@ -259,78 +302,118 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
     return null;
 }
 
-const GLITCH_FPS = 20;
+const GLITCH_FPS = 24;
+const GLITCH_DURATION = 0.6; // seconds
+// Seconds before the camera arrives that a glitch-in starts (the glitch lasts GLITCH_DURATION).
+const GLITCH_LEAD_TIME = 0.4;
 
-// Glitch effect function
-// Replace the applyGlitchEffect function with this safer wavy version:
-
-function applyGlitchEffect(element: HTMLDivElement, progress: number, type: 'in' | 'out') {
-    if (type === 'in') {
-        // Fade in with wavy glitch
-        const baseOpacity = progress;
-        const hue = Math.sin(progress * Math.PI * 8) * 180;
-        const brightness = 1 + Math.sin(progress * Math.PI * 10) * 0.3;
-        const contrast = 1 + Math.cos(progress * Math.PI * 6) * 0.4;
-        const saturate = 1 + Math.sin(progress * Math.PI * 7) * 0.5;
-
-        // Wavy opacity
-        const waveOpacity = baseOpacity + Math.sin(progress * Math.PI * 15) * 0.2;
-        element.style.opacity = `${Math.max(0, Math.min(1, waveOpacity))}`;
-
-        // Complex filter with waves - NO TRANSFORM
-        element.style.filter = `
-            hue-rotate(${hue}deg) 
-            brightness(${brightness}) 
-            contrast(${contrast})
-            saturate(${saturate})
-        `;
-
-        // Random glitch flicker (more frequent for wavy effect)
-        if (Math.random() > 0.6) {
-            element.style.opacity = `${Math.random() * 0.7}`;
-            // Add random color shifts during flickers
-            const randomHue = Math.random() * 360;
-            element.style.filter = `
-                hue-rotate(${randomHue}deg) 
-                brightness(${1 + Math.random() * 0.5}) 
-                contrast(${1 + Math.random() * 0.6})
-                saturate(${1 + Math.random()})
-            `;
-        }
-    } else {
-        // Fade out with wavy glitch
-        const baseOpacity = 1 - progress;
-        const hue = Math.sin(progress * Math.PI * 8) * 180;
-        const brightness = 1 + Math.sin(progress * Math.PI * 10) * 0.4;
-        const contrast = 1 + Math.cos(progress * Math.PI * 6) * 0.5;
-        const saturate = 1 + Math.sin(progress * Math.PI * 7) * 0.6;
-
-        // Wavy opacity
-        const waveOpacity = baseOpacity + Math.sin(progress * Math.PI * 15) * 0.15;
-        element.style.opacity = `${Math.max(0, Math.min(1, waveOpacity))}`;
-
-        // Complex filter with waves - NO TRANSFORM
-        element.style.filter = `
-            hue-rotate(${hue}deg) 
-            brightness(${brightness}) 
-            contrast(${contrast})
-            saturate(${saturate})
-        `;
-
-        // Random glitch flicker (more frequent for wavy effect)
-        if (Math.random() > 0.6) {
-            element.style.opacity = `${Math.random() * 0.4}`;
-            // Add random color shifts during flickers
-            const randomHue = Math.random() * 360;
-            element.style.filter = `
-                hue-rotate(${randomHue}deg) 
-                brightness(${1 + Math.random() * 0.5}) 
-                contrast(${1 + Math.random() * 0.6})
-                saturate(${1 + Math.random()})
-            `;
-        }
-    }
+function createLayer(): HTMLDivElement {
+    const layer = document.createElement('div');
+    layer.style.position = 'absolute';
+    layer.style.inset = '0';
+    layer.style.overflow = 'hidden';
+    return layer;
 }
+
+// Hidden layers are skipped by the browser's paint/composite entirely
+function showLayer(contentLayer: HTMLDivElement, logoLayer: HTMLDivElement, showContent: boolean) {
+    contentLayer.style.visibility = showContent ? 'visible' : 'hidden';
+    logoLayer.style.visibility = showContent ? 'hidden' : 'visible';
+}
+
+const GLITCH_ROWS = 16;
+const GLITCH_MAX_HUE = 180; // degrees of hue shift at the peak of the glitch
+const GLITCH_BAR_COLORS = ['#D92323', '#FFFFFF', '#0D0D0D', '#732424'];
+const SCANLINES = 'repeating-linear-gradient(0deg, rgba(0,0,0,0.35) 0 2px, transparent 2px 5px)';
+
+// Stable per-row order so bands tear in progressively rather than as pure noise
+const ROW_ORDER = Array.from({ length: GLITCH_ROWS }, (_, i) => ((i * 7 + 3) % GLITCH_ROWS) / GLITCH_ROWS);
+
+const easeInOutQuad = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+/** clip-path polygon showing only the given horizontal bands (each [top%, bottom%]). */
+function bandsToPolygon(bands: [number, number][]): string {
+    const pts: string[] = [];
+    for (const [y0, y1] of bands) {
+        pts.push(`0% ${y0}%`, `100% ${y0}%`, `100% ${y1}%`, `0% ${y1}%`);
+    }
+    return `polygon(${pts.join(', ')})`;
+}
+
+function setOffset(layer: HTMLDivElement, px: number) {
+    // left/right instead of transform: 2D transforms inside CSS3D's preserve-3d misbehave in Firefox
+    layer.style.left = `${px}px`;
+    layer.style.right = `${-px}px`;
+}
+
+/**
+ * Torn-signal transition: the incoming screen tears in as horizontal bands over the outgoing
+ * one, both layers jitter sideways, and red/white/black noise bars plus scanlines flash on top.
+ * The noise peaks mid-transition and settles as the new screen locks in.
+ */
+function applyGlitchEffect(billboard: BillboardData, progress: number, type: 'in' | 'out') {
+    const { element, contentLayer, logoLayer, glitchLayer } = billboard;
+    const incoming = type === 'in' ? contentLayer : logoLayer;
+    const outgoing = type === 'in' ? logoLayer : contentLayer;
+
+    incoming.style.visibility = 'visible';
+    outgoing.style.visibility = 'visible';
+    incoming.style.zIndex = '2';
+    outgoing.style.zIndex = '1';
+
+    const intensity = Math.sin(progress * Math.PI); // 0 → 1 → 0
+
+    // Reveal: which bands of the incoming screen are showing
+    const reveal = easeInOutQuad(Math.min(1, Math.max(0, (progress - 0.1) / 0.75)));
+    const bands: [number, number][] = [];
+    for (let i = 0; i < GLITCH_ROWS; i++) {
+        const threshold = ROW_ORDER[i] * 0.9 + Math.random() * 0.1;
+        if (reveal > threshold) bands.push([(i / GLITCH_ROWS) * 100, ((i + 1) / GLITCH_ROWS) * 100]);
+    }
+    incoming.style.clipPath = bands.length === GLITCH_ROWS ? 'none' : bands.length ? bandsToPolygon(bands) : 'inset(100% 0 0 0)';
+
+    // Sideways signal jitter
+    setOffset(incoming, Math.random() > 0.5 ? (Math.random() - 0.5) * 60 * intensity : 0);
+    setOffset(outgoing, Math.random() > 0.5 ? (Math.random() - 0.5) * 40 * intensity : 0);
+
+    // Hue shift: sweeps through the colour wheel and back, with occasional hard random jumps
+    const hue = Math.random() > 0.7
+        ? (Math.random() - 0.5) * 2 * GLITCH_MAX_HUE * intensity
+        : Math.sin(progress * Math.PI * 3) * GLITCH_MAX_HUE * intensity;
+    element.style.filter = `hue-rotate(${hue.toFixed(0)}deg) saturate(${(1 + 0.8 * intensity).toFixed(2)})`;
+
+    // Noise bars + scanlines
+    glitchLayer.style.display = 'block';
+    glitchLayer.style.backgroundImage = SCANLINES;
+    glitchLayer.style.opacity = `${0.4 + 0.6 * intensity}`;
+    const barCount = Math.round(1 + Math.random() * 6 * intensity);
+    let bars = '';
+    for (let i = 0; i < barCount; i++) {
+        const top = Math.random() * 100;
+        const height = 2 + Math.random() * (Math.random() > 0.8 ? 60 : 14);
+        const left = Math.random() > 0.6 ? Math.random() * 50 : 0;
+        const width = 100 - left - (Math.random() > 0.6 ? Math.random() * 40 : 0);
+        const color = GLITCH_BAR_COLORS[Math.floor(Math.random() * GLITCH_BAR_COLORS.length)];
+        bars += `<div style="position:absolute;top:${top}%;left:${left}%;width:${width}%;height:${height}px;background:${color};opacity:${0.6 + Math.random() * 0.4}"></div>`;
+    }
+    glitchLayer.innerHTML = bars;
+}
+
+/** Settle on the final screen and clear every transition style. */
+function finishGlitch(billboard: BillboardData, showContent: boolean) {
+    const { element, contentLayer, logoLayer, glitchLayer } = billboard;
+    for (const layer of [contentLayer, logoLayer]) {
+        layer.style.clipPath = '';
+        layer.style.zIndex = '';
+        setOffset(layer, 0);
+    }
+    glitchLayer.style.display = 'none';
+    glitchLayer.innerHTML = '';
+    element.style.opacity = '1';
+    element.style.filter = 'none';
+    showLayer(contentLayer, logoLayer, showContent);
+}
+
 // Helper function to calculate billboard size
 function getBillboardSize(billboard: Object3D): Vector3 {
     let localSize = new Vector3();
