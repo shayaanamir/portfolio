@@ -30,6 +30,7 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
     const billboardsRef = useRef<Map<string, BillboardData>>(new Map());
     const glitchAnimationsRef = useRef<Map<string, { startTime: number; type: 'in' | 'out' }>>(new Map());
     const previousSectionRef = useRef<string>(''); // Track previous section
+    const lastGlitchStepRef = useRef<Map<string, number>>(new Map());
 
     useEffect(() => {
         const container = document.createElement('div');
@@ -112,6 +113,8 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
                 const isInitialActive = section.toLowerCase() === activeSection.toLowerCase();
                 element.style.opacity = isInitialActive ? '1' : '0';
                 element.style.pointerEvents = isInitialActive ? 'auto' : 'none';
+                // Hidden billboards are skipped by the browser's paint/composite entirely
+                element.style.visibility = isInitialActive ? 'visible' : 'hidden';
 
                 const root = createRoot(element);
                 root.render(getReactContentForSection(section));
@@ -145,6 +148,7 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
         if (activeBillboard) {
             activeBillboard.element.style.opacity = '1';
             activeBillboard.element.style.pointerEvents = 'auto';
+            activeBillboard.element.style.visibility = 'visible';
         }
 
         return () => {
@@ -174,6 +178,7 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
         if (previousSection && previousSection !== currentSection) {
             const prevBillboard = billboardsRef.current.get(previousSection);
             if (prevBillboard) {
+                lastGlitchStepRef.current.delete(previousSection);
                 glitchAnimationsRef.current.set(previousSection, {
                     startTime: performance.now(),
                     type: 'out'
@@ -186,11 +191,13 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
         // Trigger glitch-in for current section
         const currentBillboard = billboardsRef.current.get(currentSection);
         if (currentBillboard) {
+            lastGlitchStepRef.current.delete(currentSection);
             glitchAnimationsRef.current.set(currentSection, {
                 startTime: performance.now(),
                 type: 'in'
             });
             currentBillboard.element.style.pointerEvents = 'auto';
+            currentBillboard.element.style.visibility = 'visible';
             console.log(`✅ Triggering glitch-in for ${currentSection}`);
         }
 
@@ -219,12 +226,17 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
                     } else {
                         billboard.element.style.opacity = '0';
                         billboard.element.style.filter = 'none';
+                        billboard.element.style.visibility = 'hidden';
                     }
                     glitchAnimationsRef.current.delete(section);
                 } else {
-                    // Animate glitch
-                    const progress = elapsed / duration;
-                    applyGlitchEffect(billboard.element, progress, animation.type);
+                    // Animate glitch at a stepped ~20fps. Glitches read better choppy anyway,
+                    // and it avoids re-rasterising large billboards on every frame.
+                    const step = Math.floor(elapsed * GLITCH_FPS);
+                    if (step !== lastGlitchStepRef.current.get(section)) {
+                        lastGlitchStepRef.current.set(section, step);
+                        applyGlitchEffect(billboard.element, elapsed / duration, animation.type);
+                    }
                 }
             });
 
@@ -247,6 +259,8 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
     return null;
 }
 
+const GLITCH_FPS = 20;
+
 // Glitch effect function
 // Replace the applyGlitchEffect function with this safer wavy version:
 
@@ -254,7 +268,6 @@ function applyGlitchEffect(element: HTMLDivElement, progress: number, type: 'in'
     if (type === 'in') {
         // Fade in with wavy glitch
         const baseOpacity = progress;
-        const blur = (1 - progress) * 4;
         const hue = Math.sin(progress * Math.PI * 8) * 180;
         const brightness = 1 + Math.sin(progress * Math.PI * 10) * 0.3;
         const contrast = 1 + Math.cos(progress * Math.PI * 6) * 0.4;
@@ -266,7 +279,6 @@ function applyGlitchEffect(element: HTMLDivElement, progress: number, type: 'in'
 
         // Complex filter with waves - NO TRANSFORM
         element.style.filter = `
-            blur(${blur}px) 
             hue-rotate(${hue}deg) 
             brightness(${brightness}) 
             contrast(${contrast})
@@ -279,7 +291,6 @@ function applyGlitchEffect(element: HTMLDivElement, progress: number, type: 'in'
             // Add random color shifts during flickers
             const randomHue = Math.random() * 360;
             element.style.filter = `
-                blur(${blur}px) 
                 hue-rotate(${randomHue}deg) 
                 brightness(${1 + Math.random() * 0.5}) 
                 contrast(${1 + Math.random() * 0.6})
@@ -289,7 +300,6 @@ function applyGlitchEffect(element: HTMLDivElement, progress: number, type: 'in'
     } else {
         // Fade out with wavy glitch
         const baseOpacity = 1 - progress;
-        const blur = progress * 6;
         const hue = Math.sin(progress * Math.PI * 8) * 180;
         const brightness = 1 + Math.sin(progress * Math.PI * 10) * 0.4;
         const contrast = 1 + Math.cos(progress * Math.PI * 6) * 0.5;
@@ -301,7 +311,6 @@ function applyGlitchEffect(element: HTMLDivElement, progress: number, type: 'in'
 
         // Complex filter with waves - NO TRANSFORM
         element.style.filter = `
-            blur(${blur}px) 
             hue-rotate(${hue}deg) 
             brightness(${brightness}) 
             contrast(${contrast})
@@ -314,7 +323,6 @@ function applyGlitchEffect(element: HTMLDivElement, progress: number, type: 'in'
             // Add random color shifts during flickers
             const randomHue = Math.random() * 360;
             element.style.filter = `
-                blur(${blur}px) 
                 hue-rotate(${randomHue}deg) 
                 brightness(${1 + Math.random() * 0.5}) 
                 contrast(${1 + Math.random() * 0.6})

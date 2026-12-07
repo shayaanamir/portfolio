@@ -119,7 +119,7 @@ function RoleCard({ entry, tilt = '-1deg', isFirst = false }: RoleCardProps) {
 
 export function ExperienceContent() {
   return (
-    <div className="scanlines" style={{
+    <div style={{
       width: '100%', height: '100%', background: '#0D0D0D',
       overflowY: 'auto', boxSizing: 'border-box',
       scrollbarWidth: 'thin', scrollbarColor: '#D92323 #0D0D0D',

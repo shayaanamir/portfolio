@@ -59,6 +59,30 @@ const DEFAULT_ZONES: ZonesConfig = {
     }
 };
 
+// Camera travel tuning
+const CAMERA_SPEED = 1000;      // average units/second along the path
+const MIN_TRAVEL_TIME = 0.6;    // seconds
+const MAX_TRAVEL_TIME = 2.2;    // seconds
+const SWAY_AMOUNT = 0.1;
+const SWAY_SPEED = 0.5;
+
+// Smooth start and smooth stop for menu navigation
+const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
+// Accelerating curve used only for the intro fly-in
+const easeInCubic = (t: number) => t * t * t;
+
+type Tween = {
+    fromPos: Vector3;
+    toPos: Vector3;
+    fromLook: Vector3;
+    toLook: Vector3;
+    elapsed: number;
+    duration: number;
+    ease: (t: number) => number;
+    active: boolean;
+    isIntro: boolean;
+};
+
 function CameraRig({
     activeSection,
     zones,
@@ -72,20 +96,58 @@ function CameraRig({
     const hasInitialized = useRef(false);
     const introNotifiedRef = useRef(false);
     const [introFinished, setIntroFinished] = useState(false);
-    const [isIntroTransition, setIsIntroTransition] = useState(false);
-    const targetPos = useRef(new Vector3().copy(zones.home.camPos));
-    const targetLook = useRef(new Vector3().copy(zones.home.camLookAt));
+
+    // Base (sway-free) camera position and look target. Sway is layered on top each frame.
+    const basePos = useRef(new Vector3().copy(zones.home.camPos));
     const currentLook = useRef(new Vector3().copy(zones.home.camLookAt));
 
+    // All per-frame math reuses these objects: no allocations inside useFrame.
+    const tween = useRef<Tween>({
+        fromPos: new Vector3(),
+        toPos: new Vector3().copy(zones.home.camPos),
+        fromLook: new Vector3(),
+        toLook: new Vector3().copy(zones.home.camLookAt),
+        elapsed: 0,
+        duration: 1,
+        ease: easeInOutSine,
+        active: false,
+        isIntro: false,
+    });
+
+    const onIntroCompleteRef = useRef(onIntroComplete);
     useEffect(() => {
-        console.log(`🎥 ActiveSection Changed: ${activeSection}, IntroFinished: ${introFinished}`);
-        // Only update targets if intro is finished or if we aren't using the start animation
+        onIntroCompleteRef.current = onIntroComplete;
+    }, [onIntroComplete]);
+
+    const notifyIntroComplete = () => {
+        if (!introNotifiedRef.current) {
+            introNotifiedRef.current = true;
+            onIntroCompleteRef.current?.();
+        }
+    };
+
+    const startTween = (toPos: Vector3, toLook: Vector3, isIntro = false) => {
+        const t = tween.current;
+        // Ignore re-requests for the destination we're already heading to.
+        if (t.toPos.equals(toPos) && t.toLook.equals(toLook) && (t.active || basePos.current.equals(toPos))) {
+            return;
+        }
+        // Start from wherever the camera currently is (works mid-flight too).
+        t.fromPos.copy(basePos.current);
+        t.fromLook.copy(currentLook.current);
+        t.toPos.copy(toPos);
+        t.toLook.copy(toLook);
+        const dist = Math.max(t.fromPos.distanceTo(t.toPos), t.fromLook.distanceTo(t.toLook));
+        t.duration = Math.min(MAX_TRAVEL_TIME, Math.max(MIN_TRAVEL_TIME, dist / CAMERA_SPEED));
+        t.elapsed = 0;
+        t.ease = isIntro ? easeInCubic : easeInOutSine;
+        t.isIntro = isIntro;
+        t.active = true;
+    };
+
+    useEffect(() => {
         if (introFinished && zones[activeSection]) {
-            console.log(`🎯 Moving camera to ${activeSection}`);
-            targetPos.current.copy(zones[activeSection].camPos);
-            targetLook.current.copy(zones[activeSection].camLookAt);
-        } else {
-            console.log("🔒 Camera Movement Blocked (Intro not finished or Invalid Zone)");
+            startTween(zones[activeSection].camPos, zones[activeSection].camLookAt);
         }
     }, [activeSection, zones, introFinished]);
 
@@ -109,23 +171,24 @@ function CameraRig({
                 camera.position.copy(zones.start.camPos);
                 camera.lookAt(zones.start.camLookAt);
 
-                // Set initial targets to start position so it stays there
-                targetPos.current.copy(zones.start.camPos);
-                targetLook.current.copy(zones.start.camLookAt);
+                // Hold at the start position
+                basePos.current.copy(zones.start.camPos);
                 currentLook.current.copy(zones.start.camLookAt);
+                tween.current.toPos.copy(zones.start.camPos);
+                tween.current.toLook.copy(zones.start.camLookAt);
 
                 hasInitialized.current = true;
 
-                // After delay, move to home
+                // After delay, fly in to home
                 setTimeout(() => {
                     console.log("🎬 Time complete. Moving Home & Unlocking.");
                     if (zones.home) {
-                        setIsIntroTransition(true); // Enable ease-in for intro transition
-                        targetPos.current.copy(zones.home.camPos);
-                        targetLook.current.copy(zones.home.camLookAt);
+                        startTween(zones.home.camPos, zones.home.camLookAt, true);
+                    } else {
+                        notifyIntroComplete();
                     }
-                    setIntroFinished(true); // CRITICAL FIX
-                }, 1000); // 2.5s delay at start position
+                    setIntroFinished(true);
+                }, 1000);
             }
             // Priority 2: Fallback to Home position (no animation)
             else if (zones.home) {
@@ -133,95 +196,47 @@ function CameraRig({
                 camera.position.copy(zones.home.camPos);
                 camera.lookAt(zones.home.camLookAt);
 
-                targetPos.current.copy(zones.home.camPos);
-                targetLook.current.copy(zones.home.camLookAt);
+                basePos.current.copy(zones.home.camPos);
                 currentLook.current.copy(zones.home.camLookAt);
+                tween.current.toPos.copy(zones.home.camPos);
+                tween.current.toLook.copy(zones.home.camLookAt);
 
                 hasInitialized.current = true;
                 setIntroFinished(true);
-                if (!introNotifiedRef.current) {
-                    introNotifiedRef.current = true;
-                    onIntroComplete?.();
-                }
+                notifyIntroComplete();
             }
         }
-    }, [camera, zones, onIntroComplete]);
+    }, [camera, zones]);
 
     useFrame((state, delta) => {
-        const speed = 1000; // Adjusted for visible pan animation
+        const t = tween.current;
 
-        // Cubic ease-in function: starts slow, then accelerates (only for intro)
-        const easeIn = (t: number) => t * t * t;
+        if (t.active) {
+            // Clamp delta so a single long frame (tab switch, GC, shader compile)
+            // doesn't make the camera teleport.
+            t.elapsed += Math.min(delta, 1 / 30);
+            const progress = Math.min(1, t.elapsed / t.duration);
+            const e = t.ease(progress);
 
-        // Add subtle camera sway when idle
-        const time = state.clock.elapsedTime;
-        const swayAmount = 0.1; // Very subtle movement
-        const swaySpeed = 0.5; // Slow oscillation
-        const swayX = Math.sin(time * swaySpeed) * swayAmount;
-        const swayY = Math.cos(time * swaySpeed * 0.7) * swayAmount;
+            basePos.current.lerpVectors(t.fromPos, t.toPos, e);
+            currentLook.current.lerpVectors(t.fromLook, t.toLook, e);
 
-        // Calculate target position with sway
-        const targetWithSway = new Vector3(
-            targetPos.current.x + swayX,
-            targetPos.current.y + swayY,
-            targetPos.current.z
-        );
-
-        // Calculate errors for both position and lookAt (using sway target)
-        const posError = new Vector3().subVectors(targetWithSway, state.camera.position);
-        const lookError = new Vector3().subVectors(targetLook.current, currentLook.current);
-        const posDist = posError.length();
-        const lookDist = lookError.length();
-
-        // Use the maximum distance to synchronize both movements
-        const maxDistance = Math.max(posDist, lookDist);
-        const isMoving = maxDistance > 0.1; // Increased threshold to prevent sway from triggering movement
-
-        if (isMoving) {
-            let interpolationFactor: number;
-
-            if (isIntroTransition) {
-                // Ease-in for intro transition only
-                const maxDist = 20;
-                const progress = 1 - Math.min(maxDistance / maxDist, 1);
-                const easedProgress = easeIn(progress);
-                const easedSpeed = speed * (0.2 + easedProgress * 0.8);
-                interpolationFactor = Math.min(1, (easedSpeed * delta) / maxDistance);
-            } else {
-                // Linear movement for normal navigation
-                interpolationFactor = Math.min(1, (speed * delta) / maxDistance);
-            }
-
-            // Apply synchronized movement to position
-            if (posDist > 0.01) {
-                const posStep = posDist * interpolationFactor;
-                state.camera.position.add(posError.normalize().multiplyScalar(posStep));
-            } else {
-                state.camera.position.copy(targetWithSway);
-            }
-
-            // Apply synchronized movement to lookAt
-            if (lookDist > 0.01) {
-                const lookStep = lookDist * interpolationFactor;
-                currentLook.current.add(lookError.normalize().multiplyScalar(lookStep));
-            } else {
-                currentLook.current.copy(targetLook.current);
-            }
-        } else {
-            // When idle, smoothly apply sway
-            state.camera.position.copy(targetWithSway);
-            currentLook.current.copy(targetLook.current);
-
-            // Disable intro transition once we've reached the target
-            if (isIntroTransition) {
-                setIsIntroTransition(false);
-                if (!introNotifiedRef.current) {
-                    introNotifiedRef.current = true;
-                    onIntroComplete?.();
+            if (progress >= 1) {
+                t.active = false;
+                if (t.isIntro) {
+                    t.isIntro = false;
+                    notifyIntroComplete();
                 }
             }
         }
 
+        // Subtle idle sway, layered continuously so there's no jump when travel ends.
+        const time = state.clock.elapsedTime;
+        state.camera.position.set(
+            basePos.current.x + Math.sin(time * SWAY_SPEED) * SWAY_AMOUNT,
+            basePos.current.y + Math.cos(time * SWAY_SPEED * 0.7) * SWAY_AMOUNT,
+            basePos.current.z
+        );
         state.camera.lookAt(currentLook.current);
     });
 

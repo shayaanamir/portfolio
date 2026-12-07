@@ -15,10 +15,10 @@ export function MenuHighlight() {
       aria-hidden="true"
       className="pointer-events-none absolute -inset-x-7 -inset-y-4 origin-left"
       initial={reduce ? false : { opacity: 0, scaleX: 0.55 }}
-      animate={{ opacity: 1, scaleX: 1 }}
+      animate={{ opacity: 0.75, scaleX: 1 }}
       exit={reduce ? undefined : { opacity: 0, scaleX: 0.7 }}
       transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-    >
+    > 
       {/* hard black drop shadow */}
       <span
         className="absolute inset-0 translate-x-[7px] translate-y-[7px]"

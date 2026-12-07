@@ -66,8 +66,19 @@ export default function Home() {
       e.preventDefault();
       handleOpen();
     };
+
+    const onPointerDown = (e: MouseEvent | PointerEvent) => {
+      if (menuOpen || !introDone) return;
+      // Allow any mouse button click to enter
+      handleOpen();
+    };
+
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
   }, [menuOpen, introDone, handleClose, handleOpen]);
 
   const uiLayer = (

@@ -6,7 +6,7 @@ import './billboard_glitch.css';
 export function HomeContent() {
 
   return (
-    <div className="scanlines" style={{
+    <div style={{
       width: '100%',
       height: '100%',
       display: 'flex',

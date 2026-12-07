@@ -141,32 +141,4 @@
 .billboard-glitch-out {
     animation: glitch-out 0.6s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
 }
-
-/* ─────────────────────────────────────────
-   SCANLINES — single moving bar
-   ───────────────────────────────────────── */
-@keyframes scanline {
-    0% {
-        transform: translate3d(0, 200000%, 0);
-    }
-}
-
-.scanlines {
-    overflow: hidden;
-    position: relative;
-}
-
-.scanlines::before {
-    display: block;
-    pointer-events: none;
-    content: "";
-    position: absolute;
-    width: 100%;
-    height: 2px;
-    z-index: 2147483649;
-    background: rgba(0, 0, 0, 0.25);
-    opacity: 0.6;
-    animation: scanline 14s linear infinite;
-}
-
 
