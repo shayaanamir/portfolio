@@ -23,14 +23,14 @@ export function SkewBadge({ children, tone = 'crimson', style }: SkewBadgeProps)
       border: `3px solid ${t.border}`,
       background: t.bg,
       boxShadow: '3px 3px 0px #0D0D0D',
-      padding: '3px 14px',
+      padding: '5px 18px',
       ...style,
     }}>
       <span style={{
         display: 'inline-block',
         transform: 'skewX(12deg)',
         fontFamily: "'Barlow Condensed', Oswald, sans-serif",
-        fontSize: '13px',
+        fontSize: '20px',
         fontWeight: 800,
         textTransform: 'uppercase',
         fontStyle: 'italic',

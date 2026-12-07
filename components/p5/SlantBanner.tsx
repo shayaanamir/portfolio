@@ -49,14 +49,14 @@ export function SlantBanner({ kicker, title, stripe = 'hazard-red', meta, titleS
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '10px 24px',
-          padding: '16px 32px',
+          padding: '20px 32px',
         }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {/* Kicker */}
             <span style={{
               display: 'block',
               fontFamily: "'Roboto Mono', ui-monospace, monospace",
-              fontSize: '10px',
+              fontSize: '16px',
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.42em',

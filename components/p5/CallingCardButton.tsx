@@ -23,8 +23,8 @@ const tones: Record<string, { bg: string; color: string; border: string; hoverBg
 export function CallingCardButton({ children, icon, trailing, href, onClick, tone = 'crimson', size = 'md' }: CallingCardButtonProps) {
   const [hovered, setHovered] = useState(false);
   const t = tones[tone];
-  const pad = size === 'lg' ? '16px 32px' : '10px 20px';
-  const fontSize = size === 'lg' ? '22px' : '15px';
+  const pad = size === 'lg' ? '20px 36px' : '14px 24px';
+  const fontSize = size === 'lg' ? '30px' : '22px';
 
   const style: React.CSSProperties = {
     display: 'inline-block',

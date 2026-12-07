@@ -35,10 +35,9 @@ const roles = [
 interface RoleCardProps {
   entry: typeof roles[0];
   tilt?: string;
-  isFirst?: boolean;
 }
 
-function RoleCard({ entry, tilt = '-1deg', isFirst = false }: RoleCardProps) {
+function RoleCard({ entry, tilt = '-1deg' }: RoleCardProps) {
   const [hovered, setHovered] = useState(false);
 
   return (
@@ -46,7 +45,8 @@ function RoleCard({ entry, tilt = '-1deg', isFirst = false }: RoleCardProps) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        position: 'relative', display: 'flex', flexDirection: 'column',
+        position: 'relative', display: 'flex', flexDirection: 'column', height: '100%',
+        boxSizing: 'border-box',
         border: '4px solid #FFFFFF', background: '#0D0D0D',
         boxShadow: hovered ? '0px 0px 0px #0D0D0D' : '6px 6px 0px #0D0D0D',
         transform: hovered ? 'rotate(0deg)' : `rotate(${tilt})`,
@@ -60,53 +60,50 @@ function RoleCard({ entry, tilt = '-1deg', isFirst = false }: RoleCardProps) {
         backgroundSize: '9px 9px', opacity: 0.4,
       }} aria-hidden="true" />
 
-      {/* CURRENT badge */}
-      {entry.current && (
-        <span style={{
-          position: 'absolute', top: '-14px', right: '-10px', zIndex: 10,
-          transform: 'rotate(-14deg)',
-          border: '3px solid #D92323', background: '#0D0D0D',
-          padding: '3px 12px',
-          fontFamily: "'Archivo Black', Impact, sans-serif",
-          fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.12em',
-          color: '#D92323',
-        }}>
-          CURRENT
-        </span>
-      )}
-
       {/* Header bar */}
       <div style={{
-        position: 'relative', display: 'flex', alignItems: 'center', gap: '10px',
-        borderBottom: '3px solid #FFFFFF', background: '#732424', padding: '7px 20px',
+        position: 'relative', display: 'flex', alignItems: 'center', gap: '12px',
+        borderBottom: '3px solid #FFFFFF', background: '#732424', padding: '10px 22px',
       }}>
-        <span style={{ fontFamily: "'Roboto Mono', ui-monospace, monospace", fontSize: '10px', fontWeight: 700, letterSpacing: '0.3em', color: '#FFFFFF' }}>
+        <span style={{ fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '24px', letterSpacing: '0.1em', color: '#FFFFFF' }}>
           {entry.number}
         </span>
-        <span style={{ marginLeft: 'auto', fontFamily: "'Barlow Condensed', Oswald, sans-serif", fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', fontStyle: 'italic', letterSpacing: '0.18em', color: '#FFFFFF' }}>
+        {entry.current && (
+          <span style={{
+            transform: 'skewX(-12deg)',
+            background: '#D92323', border: '2px solid #FFFFFF',
+            padding: '2px 12px',
+            fontFamily: "'Archivo Black', Impact, sans-serif",
+            fontSize: '18px', textTransform: 'uppercase', letterSpacing: '0.1em',
+            color: '#FFFFFF',
+          }}>
+            <span style={{ display: 'inline-block', transform: 'skewX(12deg)' }}>CURRENT</span>
+          </span>
+        )}
+        <span style={{ marginLeft: 'auto', fontFamily: "'Barlow Condensed', Oswald, sans-serif", fontSize: '24px', fontWeight: 800, textTransform: 'uppercase', fontStyle: 'italic', letterSpacing: '0.08em', color: '#FFFFFF' }}>
           {entry.period}
         </span>
       </div>
 
       {/* Body */}
-      <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', gap: '14px', padding: '18px 20px' }}>
-        <h3 style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', margin: 0 }}>
-          <span style={{ background: '#FFFFFF', color: '#0D0D0D', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '20px', textTransform: 'uppercase', lineHeight: 1, padding: '2px 8px', boxShadow: '3px 3px 0px #0D0D0D' }}>
+      <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', gap: '20px', padding: '22px 24px' }}>
+        <h3 style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', margin: 0 }}>
+          <span style={{ background: '#FFFFFF', color: '#0D0D0D', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '32px', textTransform: 'uppercase', lineHeight: 1, padding: '4px 10px', boxShadow: '3px 3px 0px #0D0D0D' }}>
             {entry.role}
           </span>
-          <span style={{ background: '#D92323', color: '#FFFFFF', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '20px', textTransform: 'uppercase', lineHeight: 1, padding: '2px 8px', transform: 'rotate(-1deg)', boxShadow: '3px 3px 0px #0D0D0D' }}>
+          <span style={{ background: '#D92323', color: '#FFFFFF', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '32px', textTransform: 'uppercase', lineHeight: 1, padding: '4px 10px', transform: 'rotate(-1deg)', boxShadow: '3px 3px 0px #0D0D0D' }}>
             {entry.org}
           </span>
         </h3>
 
-        <ul style={{ display: 'flex', flexDirection: 'column', gap: '8px', listStyle: 'none', margin: 0, padding: 0 }}>
+        <ul style={{ display: 'flex', flexDirection: 'column', gap: '12px', listStyle: 'none', margin: 0, padding: 0 }}>
           {entry.points.map((point) => (
-            <li key={point} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+            <li key={point} style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
               <span style={{
-                marginTop: '6px', width: '10px', height: '10px', flexShrink: 0,
+                marginTop: '10px', width: '14px', height: '14px', flexShrink: 0,
                 background: '#D92323', transform: 'skewX(-12deg)', display: 'inline-block',
               }} aria-hidden="true" />
-              <span style={{ fontFamily: "'Barlow Condensed', Oswald, sans-serif", fontSize: '15px', lineHeight: 1.4, color: 'rgba(255,255,255,0.85)' }}>
+              <span style={{ fontFamily: "'Barlow Condensed', Oswald, sans-serif", fontSize: '25px', lineHeight: 1.25, color: 'rgba(255,255,255,0.9)' }}>
                 {point}
               </span>
             </li>
@@ -121,15 +118,14 @@ export function ExperienceContent() {
   return (
     <div style={{
       width: '100%', height: '100%', background: '#0D0D0D',
-      overflowY: 'auto', boxSizing: 'border-box',
-      scrollbarWidth: 'thin', scrollbarColor: '#D92323 #0D0D0D',
+      overflow: 'hidden', boxSizing: 'border-box',
     }}>
-      <div style={{ padding: '32px 40px 48px', minHeight: '100%', boxSizing: 'border-box' }}>
+      <div style={{ padding: '32px 40px 44px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
         <SlantBanner
           kicker="CAREER"
           title="EXPERIENCE"
           stripe="hazard"
-          titleSize="28px"
+          titleSize="48px"
           meta={
             <>
               <SkewBadge tone="chalk">CREATIVE DEV</SkewBadge>
@@ -138,45 +134,17 @@ export function ExperienceContent() {
           }
         />
 
-        {/* Hazard divider */}
-        <div style={{
-          margin: '28px 0',
-          height: '14px',
-          borderTop: '3px solid #FFFFFF', borderBottom: '3px solid #FFFFFF',
-          backgroundImage: 'repeating-linear-gradient(-45deg, #D92323 0 13px, #0D0D0D 13px 26px)',
-        }} aria-hidden="true" />
-
-        {/* Timeline + cards */}
-        <div style={{ position: 'relative' }}>
-          {/* Zigzag timeline */}
-          <div style={{
-            position: 'absolute', left: '22px', top: 0, width: '24px', height: '100%',
-            pointerEvents: 'none',
-          }} aria-hidden="true">
-            <svg viewBox="0 0 24 100" preserveAspectRatio="none" style={{ width: '100%', height: '100%' }}>
-              <polyline points="12,0 20,14 4,30 20,48 4,66 20,82 12,100" fill="none" stroke="#D92323" strokeWidth="5" />
-              <polyline points="12,0 20,14 4,30 20,48 4,66 20,82 12,100" fill="none" stroke="#FFFFFF" strokeWidth="1.5" />
-            </svg>
-          </div>
-
-          <ol style={{ display: 'flex', flexDirection: 'column', gap: '28px', listStyle: 'none', margin: 0, padding: 0 }}>
-            {roles.map((entry, i) => (
-              <li key={entry.number} style={{ position: 'relative', paddingLeft: '88px' }}>
-                {/* Timeline dot */}
-                <span style={{
-                  position: 'absolute', left: '10px', top: '20px', zIndex: 10,
-                  width: '44px', height: '44px',
-                  display: 'grid', placeItems: 'center',
-                  border: '4px solid #FFFFFF', background: '#0D0D0D',
-                  boxShadow: '3px 3px 0px #0D0D0D',
-                }} aria-hidden="true">
-                  <span style={{ width: '14px', height: '14px', transform: 'skewX(-12deg)', background: i === 0 ? '#FFFFFF' : '#D92323', display: 'inline-block' }} />
-                </span>
-                <RoleCard entry={entry} tilt={i % 2 === 0 ? '-1deg' : '1deg'} isFirst={i === 0} />
-              </li>
-            ))}
-          </ol>
-        </div>
+        <ol style={{
+          marginTop: '48px', flex: 1, minHeight: 0,
+          display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '28px',
+          listStyle: 'none', padding: 0, marginBottom: 0,
+        }}>
+          {roles.map((entry, i) => (
+            <li key={entry.number} style={{ minHeight: 0 }}>
+              <RoleCard entry={entry} tilt={i % 2 === 0 ? '-1deg' : '1deg'} />
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
   );
