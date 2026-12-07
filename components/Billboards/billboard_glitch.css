@@ -213,3 +213,59 @@
 .home-glitch-scan {
     animation: home-glitch-scan 4.5s steps(1, end) infinite;
 }
+
+/* ── S logo glitch ─────────────────────────────────────────────────
+   Subtle burst near the end of each loop: cyan/red ghosts of the S
+   split apart, a slice of the tile tears sideways, and a hue flick.
+   Duration and phase come from per-billboard CSS variables. */
+.s-logo {
+    animation: s-glitch-hue var(--glitch-duration, 6s) steps(1, end) var(--glitch-delay, 0s) infinite;
+}
+
+.s-glitch-red,
+.s-glitch-cyan,
+.s-glitch-slice {
+    animation-duration: var(--glitch-duration, 6s);
+    animation-delay: var(--glitch-delay, 0s);
+    animation-timing-function: steps(1, end);
+    animation-iteration-count: infinite;
+}
+
+.s-glitch-red { animation-name: s-glitch-red; }
+.s-glitch-cyan { animation-name: s-glitch-cyan; }
+.s-glitch-slice { animation-name: s-glitch-slice; }
+
+@keyframes s-glitch-hue {
+    0%, 90%, 100% { filter: none; }
+    91% { filter: hue-rotate(50deg); }
+    93% { filter: none; }
+    96% { filter: hue-rotate(-40deg); }
+    97% { filter: none; }
+}
+
+@keyframes s-glitch-red {
+    0%, 90%, 100% { opacity: 0; transform: translate(0, 0); }
+    91% { opacity: 1; transform: translate(-6px, 1px); }
+    93% { opacity: 1; transform: translate(4px, -1px); }
+    95% { opacity: 0; transform: translate(0, 0); }
+    96% { opacity: 1; transform: translate(-3px, 0); }
+    97% { opacity: 0; transform: translate(0, 0); }
+}
+
+@keyframes s-glitch-cyan {
+    0%, 90%, 100% { opacity: 0; transform: translate(0, 0); }
+    91% { opacity: 1; transform: translate(6px, -1px); }
+    93% { opacity: 1; transform: translate(-4px, 1px); }
+    95% { opacity: 0; transform: translate(0, 0); }
+    96% { opacity: 1; transform: translate(3px, 0); }
+    97% { opacity: 0; transform: translate(0, 0); }
+}
+
+@keyframes s-glitch-slice {
+    0%, 90%, 100% { clip-path: inset(100% 0 0 0); transform: translateX(0); }
+    91% { clip-path: inset(42% 0 46% 0); transform: translateX(10px); }
+    93% { clip-path: inset(60% 0 30% 0); transform: translateX(-8px); }
+    95% { clip-path: inset(100% 0 0 0); transform: translateX(0); }
+    96% { clip-path: inset(30% 0 62% 0); transform: translateX(6px); }
+    97% { clip-path: inset(100% 0 0 0); transform: translateX(0); }
+}

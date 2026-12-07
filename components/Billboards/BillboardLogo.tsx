@@ -2,17 +2,45 @@ import React, { useMemo } from 'react';
 import './billboard_glitch.css';
 
 /**
- * Idle screen shown on a billboard while it is not in focus: a floating "S".
- * Swap the tile below for an <img src="/images/logo.svg" /> to use a real logo.
+ * Idle screen shown on a billboard while it is not in focus: a floating, P5-style "S"
+ * — tilted black slab with a white edge, white cutout tile, black S —
+ * with a brief colour-split / torn-slice glitch every few seconds.
  *
- * Sizes use container query units (cqmin) so the same component fills
- * both the tall and the wide billboards.
+ * Drawn as SVG so the tilted pieces use SVG transforms: CSS rotate/skew misbehave
+ * inside CSS3D's preserve-3d in Firefox.
+ * Sizes use container query units (cqmin) so it fills both tall and wide billboards.
  */
+
+// Irregular cut-paper shapes
+const SLAB_POINTS = '-64,-76 76,-60 68,62 -6,80 -78,58';
+const TILE_POINTS = '-52,-61 58,-52 52,63 -58,54';
+
+const FONT = "'Archivo Black', Impact, sans-serif";
+
+function SLetter({ fill }: { fill: string }) {
+  return (
+    <text x="0" y="44" textAnchor="middle" fontFamily={FONT} fontSize="132" fill={fill} transform="rotate(-8)">
+      S
+    </text>
+  );
+}
+
+/** Hard red offset shadow under the S. */
+function RedShadow() {
+  return <g transform="translate(6 6)"><SLetter fill="#D92323" /></g>;
+}
+
+function Tile() {
+  return <polygon points={TILE_POINTS} fill="#FFFFFF" transform="rotate(9)" />;
+}
+
 export function BillboardLogo() {
-  // Random phase per billboard so they don't all float in sync
-  const delays = useMemo(() => ({
-    x: `${-Math.random() * 9}s`,
-    y: `${-Math.random() * 7}s`,
+  // Random phase per billboard so they neither float nor glitch in sync
+  const timing = useMemo(() => ({
+    floatX: `${-Math.random() * 9}s`,
+    floatY: `${-Math.random() * 7}s`,
+    glitchDelay: `${-Math.random() * 6}s`,
+    glitchDuration: `${5 + Math.random() * 2.5}s`,
   }), []);
 
   return (
@@ -39,20 +67,41 @@ export function BillboardLogo() {
       ))}
 
       {/* Float: X and Y drift on separate, mismatched loops so the path never visibly repeats */}
-      <div className="logo-float-x" style={{ animationDelay: delays.x }}>
-        <div className="logo-float-y" style={{ animationDelay: delays.y }}>
-          <span aria-label="Shayaan Amir" style={{
-            display: 'inline-block',
-            fontFamily: "'Archivo Black', Impact, sans-serif",
-            fontSize: '55cqmin',
-            lineHeight: 1,
-            padding: '3cqmin 7cqmin',
-            background: '#FFFFFF',
-            color: '#0D0D0D',
-            boxShadow: '2cqmin 2cqmin 0 #D92323',
-          }}>
-            S
-          </span>
+      <div className="logo-float-x" style={{ animationDelay: timing.floatX }}>
+        <div className="logo-float-y" style={{ animationDelay: timing.floatY }}>
+          <svg
+            viewBox="-100 -100 200 200"
+            role="img"
+            aria-label="Shayaan Amir"
+            className="s-logo"
+            style={{
+              width: '72cqmin', height: '72cqmin', overflow: 'visible', display: 'block',
+              ['--glitch-delay' as string]: timing.glitchDelay,
+              ['--glitch-duration' as string]: timing.glitchDuration,
+            }}
+          >
+
+            {/* Black slab with white edge and a red drop shadow */}
+            <g transform="rotate(-12)">
+              <polygon points={SLAB_POINTS} fill="#732424" transform="translate(7 7)" />
+              <polygon points={SLAB_POINTS} fill="#0D0D0D" stroke="#FFFFFF" strokeWidth="6" strokeLinejoin="miter" />
+            </g>
+
+            {/* White cutout tile + S, with colour-split ghosts that only appear during bursts */}
+            <Tile />
+            <g className="s-glitch-cyan"><SLetter fill="#00E5FF" /></g>
+            <g className="s-glitch-red"><SLetter fill="#D92323" /></g>
+            {/* Hard red shadow under the S */}
+            <RedShadow />
+            <SLetter fill="#0D0D0D" />
+
+            {/* Torn slice: a copy of tile + S, clipped to a band and jolted sideways during bursts */}
+            <g className="s-glitch-slice">
+              <Tile />
+              <RedShadow />
+              <SLetter fill="#0D0D0D" />
+            </g>
+          </svg>
         </div>
       </div>
     </div>
