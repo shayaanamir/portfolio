@@ -29,8 +29,6 @@ export interface Screenshot {
     alt: string;
 }
 
-export type ProjectStatus = 'LIVE' | 'IN PROGRESS' | 'COMPLETED' | 'CASE STUDY';
-
 export interface Project {
     id: string;
     /** White title chip. */
@@ -45,12 +43,13 @@ export interface Project {
     /** Shown in the modal's gallery. Leave empty for a placeholder frame. */
     screenshots: Screenshot[];
     tech: string[];
-    status: ProjectStatus;
     year: string;
     start: string;
     end?: string;
     /** GitHub repository. The modal's GitHub button is hidden when omitted. */
     link?: string;
+    /** Deployed app or demo video. The modal shows a Live Demo button when set. */
+    demo?: string;
 }
 
 export interface Education {
@@ -158,7 +157,6 @@ export const PORTFOLIO_DATA: PortfolioData = {
                 { src: 'https://raw.githubusercontent.com/shayaanamir/repo-lens/main/docs/chat.png', alt: 'RepoLens AI chat with file and line citations' },
             ],
             tech: ['Next.js', 'FastAPI', 'Qdrant', 'PostgreSQL'],
-            status: 'COMPLETED',
             year: '2026',
             start: 'Aug 2026',
             end: 'Oct 2026',
@@ -177,7 +175,6 @@ export const PORTFOLIO_DATA: PortfolioData = {
             ],
             screenshots: [],
             tech: ['React Native', 'Firebase', 'Firestore'],
-            status: 'COMPLETED',
             year: '2026',
             start: 'Apr 2026',
             end: 'May 2026',
@@ -196,7 +193,6 @@ export const PORTFOLIO_DATA: PortfolioData = {
             ],
             screenshots: [],
             tech: ['FastAPI', 'MongoDB', 'REST APIs'],
-            status: 'IN PROGRESS',
             year: '2026',
             start: 'Jan 2026',
             link: 'https://github.com/shayaanamir/AltInvest',
@@ -215,7 +211,6 @@ export const PORTFOLIO_DATA: PortfolioData = {
             ],
             screenshots: [],
             tech: ['React', 'Express', 'MongoDB', 'Leaflet'],
-            status: 'COMPLETED',
             year: '2025',
             start: 'Aug 2025',
             end: 'Nov 2025',

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CallingCardButton } from '../p5/CallingCardButton';
-import { formatPeriod, type Project, type ProjectStatus, type Screenshot } from '@/app/data/portfolio';
+import { formatPeriod, type Project, type Screenshot } from '@/app/data/portfolio';
 import { GithubLogo } from './icons';
 import { ScreenshotLightbox } from './ScreenshotLightbox';
 import { useEscapeToClose } from './useEscapeToClose';
@@ -9,13 +9,6 @@ import './billboard_glitch.css';
 const ARCHIVO = "'Archivo Black', Impact, sans-serif";
 const BARLOW = "'Barlow Condensed', Oswald, sans-serif";
 const MONO = "'Roboto Mono', ui-monospace, monospace";
-
-const statusStyle: Record<ProjectStatus, { bg: string; color: string }> = {
-  'LIVE': { bg: '#FFFFFF', color: '#D92323' },
-  'COMPLETED': { bg: '#FFFFFF', color: '#0D0D0D' },
-  'IN PROGRESS': { bg: '#0D0D0D', color: '#FFFFFF' },
-  'CASE STUDY': { bg: '#7B7B7B', color: '#0D0D0D' },
-};
 
 const halftone = (color: string): React.CSSProperties => ({
   position: 'absolute', inset: 0, pointerEvents: 'none',
@@ -188,7 +181,6 @@ function Gallery({ screenshots, title }: { screenshots: Screenshot[]; title: str
  */
 export function ProjectModal({ project, number, onClose }: { project: Project; number: string; onClose: () => void }) {
   useEscapeToClose(onClose);
-  const status = statusStyle[project.status];
 
   return (
     <div
@@ -243,13 +235,6 @@ export function ProjectModal({ project, number, onClose }: { project: Project; n
               </span>
             )}
           </h3>
-          <span style={{
-            transform: 'skewX(-12deg)', background: status.bg, color: status.color,
-            border: '2px solid #0D0D0D', padding: '3px 14px',
-            fontFamily: BARLOW, fontSize: '22px', fontWeight: 800, fontStyle: 'italic', textTransform: 'uppercase',
-          }}>
-            <span style={{ display: 'inline-block', transform: 'skewX(12deg)' }}>{project.status}</span>
-          </span>
           <span style={{
             marginLeft: 'auto',
             fontFamily: BARLOW, fontSize: '24px', fontWeight: 800, fontStyle: 'italic',
@@ -315,15 +300,26 @@ export function ProjectModal({ project, number, onClose }: { project: Project; n
               ))}
             </ul>
 
-            {project.link && (
-              <div style={{ flexShrink: 0, paddingTop: '4px' }}>
-                <CallingCardButton
-                  tone="crimson"
-                  href={project.link}
-                  icon={<span style={{ display: 'inline-block', width: '30px', height: '30px' }}><GithubLogo color="currentColor" /></span>}
-                >
-                  View on GitHub
-                </CallingCardButton>
+            {(project.demo || project.link) && (
+              <div style={{ flexShrink: 0, paddingTop: '4px', display: 'flex', flexWrap: 'wrap', gap: '20px' }}>
+                {project.demo && (
+                  <CallingCardButton
+                    tone="crimson"
+                    href={project.demo}
+                    icon={<span style={{ fontSize: '28px', lineHeight: 1 }} aria-hidden="true">↗</span>}
+                  >
+                    Live Demo
+                  </CallingCardButton>
+                )}
+                {project.link && (
+                  <CallingCardButton
+                    tone={project.demo ? 'chalk' : 'crimson'}
+                    href={project.link}
+                    icon={<span style={{ display: 'inline-block', width: '30px', height: '30px' }}><GithubLogo color="currentColor" /></span>}
+                  >
+                    View on GitHub
+                  </CallingCardButton>
+                )}
               </div>
             )}
           </div>

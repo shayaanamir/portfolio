@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Shayaan Amir — Creative Developer",
-  description: "Interactive 3D portfolio — Three.js, WebGL, React",
+  title: "Shayaan Amir — Full Stack Developer",
+  description:
+    "Shayaan Amir, Full Stack Developer in Mumbai. Computer Engineering student (CGPA 9.47) building React / Next.js frontends, FastAPI backends, and AI-powered code search.",
 };
 
 export default function RootLayout({

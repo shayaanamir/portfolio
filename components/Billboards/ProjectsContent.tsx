@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { SlantBanner } from '../p5/SlantBanner';
 import { SkewBadge } from '../p5/SkewBadge';
 import { CallingCardButton } from '../p5/CallingCardButton';
-import { PORTFOLIO_DATA, type ProjectStatus } from '@/app/data/portfolio';
+import { PORTFOLIO_DATA } from '@/app/data/portfolio';
 import { ProjectModal } from './ProjectModal';
 import './billboard_glitch.css';
 
@@ -15,7 +15,6 @@ const projects = projectData.map((p, i) => ({
   subtitle: p.subtitle,
   brief: p.brief,
   tags: p.tech.map((t) => t.toUpperCase()),
-  status: p.status,
   year: p.year,
 }));
 
@@ -28,13 +27,6 @@ const yearRange = years.length === 0 ? ''
   : Math.min(...years) === Math.max(...years) ? String(years[0])
   : `${Math.min(...years)} — ${Math.max(...years)}`;
 
-const statusStyle: Record<ProjectStatus, { bg: string; color: string }> = {
-  'LIVE': { bg: '#D92323', color: '#FFFFFF' },
-  'COMPLETED': { bg: '#D92323', color: '#FFFFFF' },
-  'IN PROGRESS': { bg: '#FFFFFF', color: '#0D0D0D' },
-  'CASE STUDY': { bg: '#7B7B7B', color: '#0D0D0D' },
-};
-
 interface ProjectCardProps {
   project: typeof projects[0];
   tilt?: string;
@@ -43,7 +35,6 @@ interface ProjectCardProps {
 
 function ProjectCard({ project, tilt = '-1deg', onOpen }: ProjectCardProps) {
   const [hovered, setHovered] = useState(false);
-  const s = statusStyle[project.status];
 
   return (
     <article
@@ -84,16 +75,6 @@ function ProjectCard({ project, tilt = '-1deg', onOpen }: ProjectCardProps) {
         </span>
         <span style={{ fontFamily: "'Roboto Mono', ui-monospace, monospace", fontSize: '18px', fontWeight: 700, letterSpacing: '0.12em', color: 'rgba(255,255,255,0.8)' }}>
           {project.year}
-        </span>
-        <span style={{
-          marginLeft: 'auto', marginRight: '44px',
-          transform: 'skewX(-12deg)',
-          background: s.bg, color: s.color,
-          padding: '3px 12px',
-          fontFamily: "'Barlow Condensed', Oswald, sans-serif",
-          fontSize: '18px', fontWeight: 800, textTransform: 'uppercase', fontStyle: 'italic',
-        }}>
-          <span style={{ display: 'inline-block', transform: 'skewX(12deg)' }}>{project.status}</span>
         </span>
       </div>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { RansomText } from './RansomText';
 import { MenuHighlight } from './MenuHighlight';
@@ -11,6 +11,12 @@ type PressAnyKeyProps = {
 
 export function PressAnyKey({ onEnter }: PressAnyKeyProps) {
   const reduce = useReducedMotion();
+  // Phones and tablets have no keyboard to press, so ask for a tap instead.
+  // This only renders on the client (inside a portal created after mount), so window is available.
+  const [touch] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches,
+  );
+  const label = touch ? 'Tap to enter' : 'Press any key';
 
   return (
     <motion.div
@@ -23,7 +29,7 @@ export function PressAnyKey({ onEnter }: PressAnyKeyProps) {
       <button
         type="button"
         onClick={onEnter}
-        aria-label="Press any key to enter"
+        aria-label="Enter the portfolio"
         className="group relative -rotate-6 whitespace-nowrap px-1 text-[38px] sm:text-[50px] outline-none cursor-pointer select-none"
       >
         <MenuHighlight />
@@ -32,7 +38,7 @@ export function PressAnyKey({ onEnter }: PressAnyKeyProps) {
           animate={reduce ? undefined : { opacity: [1, 0.55, 1] }}
           transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
         >
-          <RansomText text="Press any key" />
+          <RansomText text={label} />
         </motion.span>
       </button>
     </motion.div>

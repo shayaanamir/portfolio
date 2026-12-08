@@ -366,7 +366,7 @@ function SceneAnimations({ scene }: { scene: Object3D }) {
     return null;
 }
 
-function SceneModel({ onZonesExtracted, activeSection }: { onZonesExtracted: (zones: ZonesConfig) => void; activeSection: string }) {
+function SceneModel({ onZonesExtracted, activeSection, onLoaded }: { onZonesExtracted: (zones: ZonesConfig) => void; activeSection: string; onLoaded?: () => void }) {
     const { scene } = useGLTF('/models/scene.glb');
 
     const zones = useMemo(() => {
@@ -429,6 +429,15 @@ function SceneModel({ onZonesExtracted, activeSection }: { onZonesExtracted: (zo
         onZonesExtracted(zones);
     }, [zones, onZonesExtracted]);
 
+    // The model has resolved (useGLTF suspends until then), so the scene is ready to show.
+    const onLoadedRef = useRef(onLoaded);
+    useEffect(() => {
+        onLoadedRef.current = onLoaded;
+    }, [onLoaded]);
+    useEffect(() => {
+        onLoadedRef.current?.();
+    }, []);
+
     return (
         <>
             <primitive object={scene} />
@@ -486,12 +495,40 @@ function StarrySky() {
     );
 }
 
+/**
+ * Widens the vertical field of view on portrait screens so the scene keeps
+ * roughly the horizontal framing it has on a square screen, instead of
+ * cropping the billboards' sides off on phones. Landscape screens keep the camera's own FOV.
+ */
+function ResponsiveFov({ maxFov = 100, portraitWiden = 1.2 }: { maxFov?: number; portraitWiden?: number }) {
+    const size = useThree((s) => s.size);
+    const get = useThree((s) => s.get);
+    const baseFov = useRef<number | null>(null);
+    useEffect(() => {
+        const camera = get().camera;
+        if (!('fov' in camera)) return;
+        if (baseFov.current === null) baseFov.current = camera.fov;
+        const base = baseFov.current;
+        const aspect = size.width / size.height;
+        let fov = base;
+        if (aspect < 1) {
+            const half = (base * Math.PI) / 360;
+            fov = Math.min(maxFov, (Math.atan((Math.tan(half) * portraitWiden) / aspect) * 360) / Math.PI);
+        }
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+    }, [get, size.width, size.height, maxFov, portraitWiden]);
+    return null;
+}
+
 export default function Scene({
     activeSection,
     onIntroComplete,
+    onLoaded,
 }: {
     activeSection: string;
     onIntroComplete?: () => void;
+    onLoaded?: () => void;
 }) {
     const [zones, setZones] = useState<ZonesConfig>(DEFAULT_ZONES);
 
@@ -503,6 +540,7 @@ export default function Scene({
         <div className="fixed inset-0 z-0 bg-neutral-900">
             <Canvas dpr={[1, 2]}>
                 <PerspectiveCamera makeDefault position={[0, 0, 10]} />
+                <ResponsiveFov />
                 <fog attach="fog" args={['#1a1a1a', 50, 800]} />
                 <ambientLight intensity={0.5} />
                 <pointLight position={[10, 10, 10]} />
@@ -510,7 +548,7 @@ export default function Scene({
 
                 <CameraRig activeSection={activeSection} zones={zones} onIntroComplete={onIntroComplete} />
 
-                <SceneModel onZonesExtracted={handleZonesExtracted} activeSection={activeSection} />
+                <SceneModel onZonesExtracted={handleZonesExtracted} activeSection={activeSection} onLoaded={onLoaded} />
                 <StarrySky />
             </Canvas>
         </div>

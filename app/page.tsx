@@ -7,6 +7,8 @@ import Background from '@/components/UI/Background';
 import Layout from '@/components/UI/Layout';
 import { RadialMenu } from '@/components/UI/RadialMenu';
 import { PressAnyKey } from '@/components/UI/PressAnyKey';
+import { LoadingScreen } from '@/components/UI/LoadingScreen';
+import { QuickLinks } from '@/components/UI/QuickLinks';
 import { menuItems } from '@/data/menuItems';
 
 const IGNORED_KEYS = ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'];
@@ -14,6 +16,7 @@ const IGNORED_KEYS = ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsL
 export default function Home() {
   const [mounted, setMounted] = useState(false);
   const [introDone, setIntroDone] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const reduce = useReducedMotion();
@@ -22,12 +25,17 @@ export default function Home() {
     setMounted(true);
   }, []);
 
-  // Safety fallback: if 3D scene doesn't fire intro within 4s, reveal prompt
+  // Safety fallback: if the 3D scene doesn't finish its intro within 4s of loading, reveal the prompt
   useEffect(() => {
+    if (!loaded) return;
     const timer = setTimeout(() => {
       setIntroDone(true);
     }, 4000);
     return () => clearTimeout(timer);
+  }, [loaded]);
+
+  const handleLoaded = useCallback(() => {
+    setLoaded(true);
   }, []);
 
   const handleOpen = useCallback(() => {
@@ -60,15 +68,17 @@ export default function Home() {
         }
         return;
       }
-      // Only allow opening menu after intro camera pan completes
-      if (!introDone) return;
+      // Any key opens the menu once the scene has loaded; this also skips the rest of the intro fly-in
+      if (!loaded) return;
       if (IGNORED_KEYS.includes(e.key)) return;
       e.preventDefault();
       handleOpen();
     };
 
     const onPointerDown = (e: MouseEvent | PointerEvent) => {
-      if (menuOpen || !introDone) return;
+      if (menuOpen || !loaded) return;
+      // Clicks on overlay links (resume, GitHub, LinkedIn) shouldn't also open the menu
+      if ((e.target as Element | null)?.closest?.('[data-ui]')) return;
       // Allow any mouse button click to enter
       handleOpen();
     };
@@ -79,7 +89,7 @@ export default function Home() {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [menuOpen, introDone, handleClose, handleOpen]);
+  }, [menuOpen, loaded, handleClose, handleOpen]);
 
   const uiLayer = (
     <div
@@ -87,6 +97,8 @@ export default function Home() {
       className="fixed inset-0 pointer-events-none select-none"
       style={{ zIndex: 999999, isolation: 'isolate' }}
     >
+      <AnimatePresence>{loaded ? null : <LoadingScreen key="loading" />}</AnimatePresence>
+      <QuickLinks />
       <AnimatePresence mode="wait">
         {menuOpen ? (
           <motion.div
@@ -103,7 +115,7 @@ export default function Home() {
               onClose={handleClose}
             />
           </motion.div>
-        ) : introDone ? (
+        ) : loaded && introDone ? (
           <PressAnyKey
             key="prompt"
             onEnter={handleOpen}
@@ -119,6 +131,7 @@ export default function Home() {
       <Background
         activeSection={activeSection}
         onIntroComplete={handleIntroComplete}
+        onLoaded={handleLoaded}
       />
 
       {/* Render UI layer directly into document.body to guarantee it is above all CSS3D billboards */}
