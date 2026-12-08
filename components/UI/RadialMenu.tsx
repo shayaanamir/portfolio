@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { RansomText } from './RansomText';
 import { MenuHighlight } from './MenuHighlight';
+import { dialGesture } from './dialGesture';
 
 export type MenuItem = {
   id: string;
@@ -31,10 +32,20 @@ const STEP = 20;
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const MINOR_TICKS = Array.from({ length: 120 }, (_, i) => i * 3);
 const PAD = 24;
+// Degrees the finger must travel around the dial's centre to move one item.
+// A little under STEP, so the dial feels like it keeps up with the finger.
+const DRAG_STEP = 16;
+// Travel (degrees) before a press counts as a drag rather than a tap.
+const DRAG_SLOP = 4;
 
 export function RadialMenu({ items, initialIndex = 0, onSelect, onClose }: RadialMenuProps) {
   const [active, setActive] = useState(initialIndex);
   const reduce = useReducedMotion();
+  const navRef = useRef<HTMLElement>(null);
+  // Touch screens have no arrow keys, so the hint says to turn the dial instead
+  const [touch] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches,
+  );
 
   const move = useCallback(
     (delta: number) => {
@@ -66,6 +77,92 @@ export function RadialMenu({ items, initialIndex = 0, onSelect, onClose }: Radia
     return () => window.removeEventListener('keydown', onKey);
   }, [move, onClose]);
 
+  // Turning the dial: a drag that starts anywhere in the bottom half of the screen
+  // turns it. The pointer's angle around the clock centre (off the bottom-left
+  // corner) steps through the items: up / anticlockwise is the next item. A press
+  // that doesn't move is left alone, so taps still reach whatever is underneath.
+  const moveRef = useRef(move);
+  useEffect(() => {
+    moveRef.current = move;
+  }, [move]);
+
+  useEffect(() => {
+    type Drag = { cx: number; cy: number; last: number; acc: number; moved: boolean; id: number };
+    let drag: Drag | null = null;
+    const angleAt = (d: { cx: number; cy: number }, x: number, y: number) =>
+      (Math.atan2(-(y - d.cy), x - d.cx) * 180) / Math.PI;
+
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.clientY < window.innerHeight / 2) return;
+      const nav = navRef.current;
+      if (!nav) return;
+      // The nav is scaled from its bottom-left corner, so map the clock centre to the screen
+      const rect = nav.getBoundingClientRect();
+      const scale = rect.width / SIZE;
+      const centre = { cx: rect.left + CX * scale, cy: rect.top + CY * scale };
+      drag = { ...centre, last: angleAt(centre, e.clientX, e.clientY), acc: 0, moved: false, id: e.pointerId };
+    };
+
+    const onMove = (e: PointerEvent) => {
+      const d = drag;
+      if (!d || d.id !== e.pointerId) return;
+      const angle = angleAt(d, e.clientX, e.clientY);
+      let delta = angle - d.last;
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+      d.last = angle;
+      d.acc += delta;
+      if (!d.moved && Math.abs(d.acc) > DRAG_SLOP) d.moved = true;
+      if (!d.moved) return;
+      while (d.acc >= DRAG_STEP) {
+        moveRef.current(1);
+        d.acc -= DRAG_STEP;
+      }
+      while (d.acc <= -DRAG_STEP) {
+        moveRef.current(-1);
+        d.acc += DRAG_STEP;
+      }
+    };
+
+    const onEnd = (e: PointerEvent) => {
+      const d = drag;
+      if (!d || d.id !== e.pointerId) return;
+      drag = null;
+      if (d.moved) {
+        // The click that follows a drag shouldn't count as a tap on a label or billboard
+        dialGesture.suppressNextClick = true;
+        setTimeout(() => { dialGesture.suppressNextClick = false; }, 0);
+      }
+    };
+
+    const onClick = (e: MouseEvent) => {
+      if (!dialGesture.suppressNextClick) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+
+    // Stop the browser panning, zooming or pull-to-refreshing while the menu is up,
+    // so a vertical drag turns the dial instead of being taken over (pointercancel).
+    const root = document.documentElement;
+    const previousTouchAction = root.style.touchAction;
+    root.style.touchAction = 'none';
+
+    window.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    window.addEventListener('click', onClick, true);
+    return () => {
+      root.style.touchAction = previousTouchAction;
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      window.removeEventListener('click', onClick, true);
+    };
+  }, []);
+
   const spring = reduce
     ? { duration: 0 }
     : { type: 'spring' as const, stiffness: 520, damping: 42, mass: 0.8 };
@@ -75,6 +172,8 @@ export function RadialMenu({ items, initialIndex = 0, onSelect, onClose }: Radia
 
   return (
     <nav
+      ref={navRef}
+      data-ui
       aria-label="Main menu"
       className="pointer-events-none absolute bottom-0 left-0 origin-bottom-left scale-[0.62] sm:scale-[0.8] lg:scale-100 z-30"
       style={{ width: SIZE, height: SIZE }}
@@ -269,7 +368,7 @@ export function RadialMenu({ items, initialIndex = 0, onSelect, onClose }: Radia
         style={{ fontFamily: "'Barlow Condensed', 'Archivo Black', sans-serif" }}
       >
         <span className="flex items-center gap-2">
-          <kbd className="bg-white px-1.5 py-0.5 text-black font-bold text-[10px]">↑↓</kbd> Switch
+          <kbd className="bg-white px-1.5 py-0.5 text-black font-bold text-[10px]">{touch ? '↻' : '↑↓'}</kbd> {touch ? 'Turn dial' : 'Switch'}
         </span>
         <button
           type="button"

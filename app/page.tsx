@@ -16,6 +16,7 @@ import { MobileProjects } from '@/components/Mobile/MobileProjects';
 import { MobileExperience } from '@/components/Mobile/MobileExperience';
 import { MobileContact } from '@/components/Mobile/MobileContact';
 import { useCameraArrived, useIsMobileLayout } from '@/components/Mobile/hooks';
+import { dialGesture } from '@/components/UI/dialGesture';
 
 /** Phone layouts for billboards. A section without one keeps showing its 3D billboard. */
 const MOBILE_SECTIONS: Record<string, () => React.ReactElement> = {
@@ -98,7 +99,15 @@ export default function Home() {
   // reaches the tiny buttons inside the 3D billboard.
   useEffect(() => {
     if (!hasSheet || sheetOpen) return;
+    // Only a press that stays put counts as a tap (a mouse drag still fires a click)
+    let down: { x: number; y: number } | null = null;
+    const onDown = (e: PointerEvent) => {
+      down = { x: e.clientX, y: e.clientY };
+    };
     const onClick = (e: MouseEvent) => {
+      // A drag on the radial menu that lifts over the billboard isn't a tap on it
+      if (dialGesture.suppressNextClick) return;
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) return;
       const target = e.target as Element | null;
       const onBillboard = !!target?.closest?.(`.billboard-${activeSection}`);
       // Taps on the menu, the quick links or the Read button keep doing their own thing
@@ -110,8 +119,12 @@ export default function Home() {
       e.stopPropagation();
       setOpenFor(activeSection);
     };
+    window.addEventListener('pointerdown', onDown, true);
     window.addEventListener('click', onClick, true);
-    return () => window.removeEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('click', onClick, true);
+    };
   }, [hasSheet, sheetOpen, activeSection]);
 
   // The sheet gets its own history entry, so the phone's back gesture closes it
