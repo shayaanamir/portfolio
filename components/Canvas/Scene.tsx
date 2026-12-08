@@ -82,6 +82,8 @@ type Tween = {
     ease: (t: number) => number;
     active: boolean;
     isIntro: boolean;
+    /** Section this tween ends at, reported through cameraTravel.arrivedAt. */
+    section: string | null;
 };
 
 function CameraRig({
@@ -113,6 +115,7 @@ function CameraRig({
         ease: easeInOutSine,
         active: false,
         isIntro: false,
+        section: null,
     });
 
     const onIntroCompleteRef = useRef(onIntroComplete);
@@ -127,7 +130,7 @@ function CameraRig({
         }
     };
 
-    const startTween = (toPos: Vector3, toLook: Vector3, isIntro = false) => {
+    const startTween = (toPos: Vector3, toLook: Vector3, isIntro = false, section: string | null = null) => {
         const t = tween.current;
         // Ignore re-requests for the destination we're already heading to.
         if (t.toPos.equals(toPos) && t.toLook.equals(toLook) && (t.active || basePos.current.equals(toPos))) {
@@ -143,13 +146,15 @@ function CameraRig({
         t.elapsed = 0;
         t.ease = isIntro ? easeInCubic : easeInOutSine;
         t.isIntro = isIntro;
+        t.section = section;
         t.active = true;
         cameraTravel.remaining = t.duration;
+        cameraTravel.arrivedAt = null;
     };
 
     useEffect(() => {
         if (introFinished && zones[activeSection]) {
-            startTween(zones[activeSection].camPos, zones[activeSection].camLookAt);
+            startTween(zones[activeSection].camPos, zones[activeSection].camLookAt, false, activeSection);
         }
     }, [activeSection, zones, introFinished]);
 
@@ -185,7 +190,7 @@ function CameraRig({
                 setTimeout(() => {
                     console.log("🎬 Time complete. Moving Home & Unlocking.");
                     if (zones.home) {
-                        startTween(zones.home.camPos, zones.home.camLookAt, true);
+                        startTween(zones.home.camPos, zones.home.camLookAt, true, 'home');
                     } else {
                         notifyIntroComplete();
                     }
@@ -204,6 +209,7 @@ function CameraRig({
                 tween.current.toLook.copy(zones.home.camLookAt);
 
                 hasInitialized.current = true;
+                cameraTravel.arrivedAt = 'home';
                 setIntroFinished(true);
                 notifyIntroComplete();
             }
@@ -228,6 +234,7 @@ function CameraRig({
             if (progress >= 1) {
                 t.active = false;
                 cameraTravel.remaining = 0;
+                cameraTravel.arrivedAt = t.section;
                 if (t.isIntro) {
                     t.isIntro = false;
                     notifyIntroComplete();
@@ -525,10 +532,13 @@ export default function Scene({
     activeSection,
     onIntroComplete,
     onLoaded,
+    paused = false,
 }: {
     activeSection: string;
     onIntroComplete?: () => void;
     onLoaded?: () => void;
+    /** Stop rendering, e.g. while a full-screen overlay covers the scene. */
+    paused?: boolean;
 }) {
     const [zones, setZones] = useState<ZonesConfig>(DEFAULT_ZONES);
 
@@ -538,7 +548,7 @@ export default function Scene({
 
     return (
         <div className="fixed inset-0 z-0 bg-neutral-900">
-            <Canvas dpr={[1, 2]}>
+            <Canvas dpr={[1, 2]} frameloop={paused ? 'never' : 'always'}>
                 <PerspectiveCamera makeDefault position={[0, 0, 10]} />
                 <ResponsiveFov />
                 <fog attach="fog" args={['#1a1a1a', 50, 800]} />

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { SlantBanner } from '../p5/SlantBanner';
+import { SECTION_HEADINGS } from './sectionHeadings';
 import { GithubLogo, LinkedinLogo, MailLogo } from './icons';
 import { PORTFOLIO_DATA, type ContactChannel } from '@/app/data/portfolio';
 import './billboard_glitch.css';
@@ -77,8 +78,7 @@ export function ContactContent() {
     <div style={{ width: '100%', height: '100%', background: '#0D0D0D', overflow: 'hidden', boxSizing: 'border-box' }}>
       <div style={{ height: '100%', boxSizing: 'border-box', padding: '32px 40px 48px', display: 'flex', flexDirection: 'column' }}>
         <SlantBanner
-          kicker="GET IN TOUCH"
-          title="CONTACT"
+          {...SECTION_HEADINGS.contact}
           titleSize="48px"
         />
         <ul style={{

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { SlantBanner } from '../p5/SlantBanner';
+import { SECTION_HEADINGS } from './sectionHeadings';
 import { SkewBadge } from '../p5/SkewBadge';
 import { CallingCardButton } from '../p5/CallingCardButton';
 import { PORTFOLIO_DATA, type SkillGroup } from '@/app/data/portfolio';
@@ -143,8 +144,7 @@ export function AboutContent() {
     }}>
       <div style={{ padding: '28px 36px 32px', minHeight: '100%', boxSizing: 'border-box' }}>
         <SlantBanner
-          kicker="PROFILE"
-          title="ABOUT ME"
+          {...SECTION_HEADINGS.about}
           titleSize="48px"
           meta={
             <>

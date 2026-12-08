@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { SlantBanner } from '../p5/SlantBanner';
+import { SECTION_HEADINGS } from './sectionHeadings';
 import { SkewBadge } from '../p5/SkewBadge';
 import { CallingCardButton } from '../p5/CallingCardButton';
 import { PORTFOLIO_DATA } from '@/app/data/portfolio';
@@ -138,9 +139,7 @@ export function ProjectsContent() {
     }}>
       <div style={{ padding: '32px 40px 44px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
         <SlantBanner
-          kicker="SELECTED WORK"
-          title="PROJECTS"
-          stripe="hazard"
+          {...SECTION_HEADINGS.projects}
           titleSize="48px"
           meta={
             <>

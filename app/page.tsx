@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import Background from '@/components/UI/Background';
@@ -10,6 +10,20 @@ import { PressAnyKey } from '@/components/UI/PressAnyKey';
 import { LoadingScreen } from '@/components/UI/LoadingScreen';
 import { QuickLinks } from '@/components/UI/QuickLinks';
 import { menuItems } from '@/data/menuItems';
+import { MobileSectionSheet } from '@/components/Mobile/MobileSectionSheet';
+import { MobileAbout } from '@/components/Mobile/MobileAbout';
+import { MobileProjects } from '@/components/Mobile/MobileProjects';
+import { MobileExperience } from '@/components/Mobile/MobileExperience';
+import { MobileContact } from '@/components/Mobile/MobileContact';
+import { useCameraArrived, useIsMobileLayout } from '@/components/Mobile/hooks';
+
+/** Phone layouts for billboards. A section without one keeps showing its 3D billboard. */
+const MOBILE_SECTIONS: Record<string, () => React.ReactElement> = {
+  about: MobileAbout,
+  projects: MobileProjects,
+  experience: MobileExperience,
+  contact: MobileContact,
+};
 
 const IGNORED_KEYS = ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'];
 
@@ -20,6 +34,17 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const reduce = useReducedMotion();
+
+  // Phones: once the camera reaches a billboard, open it as a readable full-screen sheet
+  const isMobile = useIsMobileLayout();
+  const arrived = useCameraArrived(activeSection);
+  // The sheet opens only when asked for (Read button, tapping the billboard, or the
+  // sheet's own section tabs); arriving at a billboard never opens it by itself.
+  const [openFor, setOpenFor] = useState<string | null>(null);
+  const MobileContent = MOBILE_SECTIONS[activeSection];
+  const hasSheet = isMobile && menuOpen && !!MobileContent && arrived;
+  const sheetOpen = hasSheet && openFor === activeSection;
+  const activeIndex = menuItems.findIndex((item) => item.id === activeSection);
 
   useEffect(() => {
     setMounted(true);
@@ -51,9 +76,69 @@ export default function Home() {
     setActiveSection('home');
   }, []);
 
+  // Picking a section from the radial menu flies there and shows the billboard
   const handleSelect = useCallback((id: string) => {
+    setOpenFor(null);
     setActiveSection(id);
   }, []);
+
+  // Moving on from inside the sheet keeps reading: it reopens at the next section
+  const handleSheetNavigate = useCallback((id: string) => {
+    setOpenFor(id);
+    setActiveSection(id);
+  }, []);
+
+  const dismissSheet = useCallback(() => {
+    setOpenFor(null);
+  }, []);
+
+  // Phones: tapping the billboard you're looking at opens it for reading. The tap is
+  // matched against the billboard's on-screen box, because on touch screens it lands on
+  // the WebGL canvas rather than the billboard element. Capture phase, so it never also
+  // reaches the tiny buttons inside the 3D billboard.
+  useEffect(() => {
+    if (!hasSheet || sheetOpen) return;
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      const onBillboard = !!target?.closest?.(`.billboard-${activeSection}`);
+      // Taps on the menu, the quick links or the Read button keep doing their own thing
+      if (!onBillboard && target?.closest?.('button, a, [data-ui]')) return;
+      const box = document.querySelector(`.billboard-${activeSection}`)?.getBoundingClientRect();
+      const inBox = !!box && e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+      if (!onBillboard && !inBox) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOpenFor(activeSection);
+    };
+    window.addEventListener('click', onClick, true);
+    return () => window.removeEventListener('click', onClick, true);
+  }, [hasSheet, sheetOpen, activeSection]);
+
+  // The sheet gets its own history entry, so the phone's back gesture closes it
+  // instead of leaving the site.
+  useEffect(() => {
+    if (!sheetOpen) return;
+    if (!window.history.state?.mobileSheet) {
+      window.history.pushState({ ...window.history.state, mobileSheet: true }, '');
+    }
+    const onPop = () => dismissSheet();
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [sheetOpen, dismissSheet]);
+
+  // Moved to a section with no sheet, or left the menu: drop the sheet's history entry
+  // so the next back press isn't spent on nothing.
+  useEffect(() => {
+    if ((!menuOpen || !MobileContent) && window.history.state?.mobileSheet) {
+      window.history.back();
+    }
+  }, [menuOpen, MobileContent]);
+
+  const closeSheet = useCallback(() => {
+    // Going back pops the sheet's history entry; the popstate listener then dismisses it
+    if (window.history.state?.mobileSheet) window.history.back();
+    else dismissSheet();
+  }, [dismissSheet]);
 
   const handleIntroComplete = useCallback(() => {
     setIntroDone(true);
@@ -99,8 +184,42 @@ export default function Home() {
     >
       <AnimatePresence>{loaded ? null : <LoadingScreen key="loading" />}</AnimatePresence>
       <QuickLinks />
+      <AnimatePresence>
+        {sheetOpen ? (
+          <MobileSectionSheet
+            key="mobile-sheet"
+            section={activeSection}
+            prev={menuItems[activeIndex - 1]}
+            next={menuItems[activeIndex + 1]}
+            onClose={closeSheet}
+            onNavigate={handleSheetNavigate}
+          >
+            <MobileContent />
+          </MobileSectionSheet>
+        ) : null}
+      </AnimatePresence>
+      <AnimatePresence>
+        {hasSheet && !sheetOpen ? (
+          <motion.button
+            key="reopen"
+            data-ui
+            type="button"
+            onClick={() => setOpenFor(activeSection)}
+            className="pointer-events-auto absolute right-4 top-16 z-40 px-4 py-2.5"
+            style={{ background: '#D92323', border: '2px solid #FFFFFF', boxShadow: '4px 4px 0 #0D0D0D', skewX: -12 }}
+            initial={reduce ? false : { opacity: 0, x: 16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reduce ? undefined : { opacity: 0, x: 16 }}
+            transition={{ duration: 0.2 }}
+          >
+            <span style={{ display: 'inline-block', transform: 'skewX(12deg)', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '15px', textTransform: 'uppercase', letterSpacing: '0.06em', color: '#FFFFFF' }}>
+              Read {menuItems[activeIndex]?.label.toLowerCase()} ↗
+            </span>
+          </motion.button>
+        ) : null}
+      </AnimatePresence>
       <AnimatePresence mode="wait">
-        {menuOpen ? (
+        {menuOpen && !sheetOpen ? (
           <motion.div
             key="menu"
             className="pointer-events-none absolute inset-0 origin-bottom-left"
@@ -111,6 +230,7 @@ export default function Home() {
           >
             <RadialMenu
               items={menuItems}
+              initialIndex={Math.max(0, activeIndex)}
               onSelect={handleSelect}
               onClose={handleClose}
             />
@@ -132,6 +252,7 @@ export default function Home() {
         activeSection={activeSection}
         onIntroComplete={handleIntroComplete}
         onLoaded={handleLoaded}
+        paused={sheetOpen}
       />
 
       {/* Render UI layer directly into document.body to guarantee it is above all CSS3D billboards */}

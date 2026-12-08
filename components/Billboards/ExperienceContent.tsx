@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { SlantBanner } from '../p5/SlantBanner';
+import { SECTION_HEADINGS } from './sectionHeadings';
 import { SkewBadge } from '../p5/SkewBadge';
 import { PORTFOLIO_DATA, formatPeriod } from '@/app/data/portfolio';
 import './billboard_glitch.css';
@@ -105,9 +106,7 @@ export function ExperienceContent() {
     }}>
       <div style={{ padding: '32px 40px 44px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
         <SlantBanner
-          kicker="CAREER"
-          title="EXPERIENCE"
-          stripe="hazard"
+          {...SECTION_HEADINGS.experience}
           titleSize="48px"
           meta={
             <>
