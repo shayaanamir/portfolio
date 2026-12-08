@@ -1,36 +1,19 @@
 import React, { useState } from 'react';
 import { SlantBanner } from '../p5/SlantBanner';
 import { SkewBadge } from '../p5/SkewBadge';
+import { PORTFOLIO_DATA, formatPeriod } from '@/app/data/portfolio';
 import './billboard_glitch.css';
 
-const roles = [
-  {
-    number: '01', role: 'LEAD FRONTEND', org: 'ENGINEER',
-    period: '2023 — PRESENT', current: true,
-    points: [
-      'Shipped 6+ WebGL experiences holding 60 FPS on mid-tier hardware',
-      'Built the shared React Three Fiber component library used by 4 product teams',
-      'Cut first paint on the flagship 3D configurator from 4.8s to 1.6s',
-    ],
-  },
-  {
-    number: '02', role: 'CREATIVE', org: 'DEVELOPER',
-    period: '2021 — 2023', current: false,
-    points: [
-      'Two Awwwards Site of the Day wins and one FWA for an interactive launch',
-      'Led 11 campaign builds from concept board through release',
-      'Introduced shader-based transitions now standard across the studio',
-    ],
-  },
-  {
-    number: '03', role: 'UI / UX &', org: 'WEB INTERN',
-    period: '2020 — 2021', current: false,
-    points: [
-      'Rebuilt the design system in Figma, then again in code',
-      'First projects in Three.js — the start of the 3D work',
-    ],
-  },
-];
+const { title, experience } = PORTFOLIO_DATA;
+
+const roles = experience.map((r, i) => ({
+  number: String(i + 1).padStart(2, '0'),
+  role: r.role,
+  org: r.org,
+  period: formatPeriod(r.start, r.end),
+  current: !r.end,
+  points: r.points,
+}));
 
 interface RoleCardProps {
   entry: typeof roles[0];
@@ -128,15 +111,15 @@ export function ExperienceContent() {
           titleSize="48px"
           meta={
             <>
-              <SkewBadge tone="chalk">CREATIVE DEV</SkewBadge>
-              <SkewBadge tone="ink">3 ROLES</SkewBadge>
+              <SkewBadge tone="chalk">{title.toUpperCase()}</SkewBadge>
+              <SkewBadge tone="ink">{roles.length} {roles.length === 1 ? 'ROLE' : 'ROLES'}</SkewBadge>
             </>
           }
         />
 
         <ol style={{
           marginTop: '48px', flex: 1, minHeight: 0,
-          display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '28px',
+          display: 'grid', gridTemplateColumns: `repeat(${Math.min(Math.max(roles.length, 1), 3)}, 1fr)`, gap: '28px',
           listStyle: 'none', padding: 0, marginBottom: 0,
         }}>
           {roles.map((entry, i) => (

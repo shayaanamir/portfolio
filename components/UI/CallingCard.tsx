@@ -51,7 +51,7 @@ export default function CallingCard() {
                         <div className="border-4 border-white p-6">
 
                             <h1 className="text-6xl md:text-8xl font-bold uppercase italic text-white leading-tight drop-shadow-md pb-4" style={{ fontFamily: 'impact, sans-serif' }}>
-                                {PORTFOLIO_DATA.name}
+                                {PORTFOLIO_DATA.name.first} {PORTFOLIO_DATA.name.last}
                             </h1>
 
                             <div className="mt-4 text-right">

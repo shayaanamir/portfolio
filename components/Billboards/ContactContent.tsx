@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { SlantBanner } from '../p5/SlantBanner';
+import { PORTFOLIO_DATA, type ContactChannel } from '@/app/data/portfolio';
 import './billboard_glitch.css';
 
 const GithubLogo = ({ color }: { color: string }) => (
@@ -21,11 +22,18 @@ const MailLogo = ({ color }: { color: string }) => (
   </svg>
 );
 
-const channels = [
-  { label: 'GITHUB', href: 'https://github.com/shayaanamir', Logo: GithubLogo, external: true },
-  { label: 'LINKEDIN', href: 'https://linkedin.com/in/shayaanamir', Logo: LinkedinLogo, external: true },
-  { label: 'EMAIL', href: 'mailto:shayaanamir@example.com', Logo: MailLogo, external: false },
-];
+const logos: Record<ContactChannel['kind'], React.ComponentType<{ color: string }>> = {
+  github: GithubLogo,
+  linkedin: LinkedinLogo,
+  email: MailLogo,
+};
+
+const channels = PORTFOLIO_DATA.contact.map((c) => ({
+  label: c.label.toUpperCase(),
+  href: c.href,
+  Logo: logos[c.kind],
+  external: c.kind !== 'email',
+}));
 
 function LogoTile({ channel, index }: { channel: typeof channels[0]; index: number }) {
   const [hovered, setHovered] = useState(false);

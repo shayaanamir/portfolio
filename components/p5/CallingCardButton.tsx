@@ -59,8 +59,14 @@ export function CallingCardButton({ children, icon, trailing, href, onClick, ton
   );
 
   if (href) {
+    // External links open in a new tab so visitors don't lose their place in the 3D scene
+    const external = /^https?:\/\//.test(href);
     return (
-      <a href={href} style={style} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+      <a
+        href={href}
+        target={external ? '_blank' : undefined}
+        rel={external ? 'noopener noreferrer' : undefined}
+        style={style} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
         {inner}
       </a>
     );

@@ -2,31 +2,31 @@ import React, { useState } from 'react';
 import { SlantBanner } from '../p5/SlantBanner';
 import { SkewBadge } from '../p5/SkewBadge';
 import { CallingCardButton } from '../p5/CallingCardButton';
+import { PORTFOLIO_DATA, type ProjectStatus } from '@/app/data/portfolio';
 import './billboard_glitch.css';
 
-const projects = [
-  {
-    number: '01', title: 'METAVERSE', titleB: 'ENGINE',
-    subtitle: 'Interactive 3D World',
-    brief: 'Streamed GLTF districts, instanced crowd shaders, 60 FPS on mid-tier laptops.',
-    tags: ['THREE.JS', 'R3F', 'TYPESCRIPT'], status: 'LIVE' as const, year: '2025',
-  },
-  {
-    number: '02', title: 'LIQUID', titleB: 'CHROME',
-    subtitle: 'Realtime Shader Playground',
-    brief: 'Raymarched metal surfaces with live GLSL editing and a node-based material graph.',
-    tags: ['GLSL', 'WEBGL2', 'ZUSTAND'], status: 'LIVE' as const, year: '2024',
-  },
-  {
-    number: '03', title: 'PRODUCT', titleB: 'CONFIGURATOR',
-    subtitle: '3D Commerce Experience',
-    brief: 'Cut checkout friction by 34% with configurable materials and camera choreography.',
-    tags: ['NEXT.JS', 'R3F', 'GSAP'], status: 'IN PROGRESS' as const, year: '2026',
-  },
-];
+const { projects: projectData, links } = PORTFOLIO_DATA;
 
-const statusStyle: Record<string, { bg: string; color: string }> = {
+const projects = projectData.map((p, i) => ({
+  number: String(i + 1).padStart(2, '0'),
+  title: p.title,
+  titleB: p.titleAccent,
+  subtitle: p.subtitle,
+  brief: p.brief,
+  tags: p.tech.map((t) => t.toUpperCase()),
+  status: p.status,
+  year: p.year,
+  link: p.link,
+}));
+
+const years = projectData.map((p) => Number(p.year)).filter(Number.isFinite);
+const yearRange = years.length === 0 ? ''
+  : Math.min(...years) === Math.max(...years) ? String(years[0])
+  : `${Math.min(...years)} — ${Math.max(...years)}`;
+
+const statusStyle: Record<ProjectStatus, { bg: string; color: string }> = {
   'LIVE': { bg: '#D92323', color: '#FFFFFF' },
+  'COMPLETED': { bg: '#D92323', color: '#FFFFFF' },
   'IN PROGRESS': { bg: '#FFFFFF', color: '#0D0D0D' },
   'CASE STUDY': { bg: '#7B7B7B', color: '#0D0D0D' },
 };
@@ -99,9 +99,11 @@ function ProjectCard({ project, tilt = '-1deg' }: ProjectCardProps) {
             <span style={{ background: '#FFFFFF', color: '#0D0D0D', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '38px', textTransform: 'uppercase', lineHeight: 1, padding: '4px 10px', boxShadow: '3px 3px 0px #0D0D0D' }}>
               {project.title}
             </span>
-            <span style={{ background: '#D92323', color: '#FFFFFF', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '38px', textTransform: 'uppercase', lineHeight: 1, padding: '4px 10px', transform: 'rotate(-1deg)', boxShadow: '3px 3px 0px #0D0D0D' }}>
-              {project.titleB}
-            </span>
+            {project.titleB && (
+              <span style={{ background: '#D92323', color: '#FFFFFF', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '38px', textTransform: 'uppercase', lineHeight: 1, padding: '4px 10px', transform: 'rotate(-1deg)', boxShadow: '3px 3px 0px #0D0D0D' }}>
+                {project.titleB}
+              </span>
+            )}
           </h3>
           <p style={{ fontFamily: "'Barlow Condensed', Oswald, sans-serif", fontSize: '22px', fontWeight: 700, textTransform: 'uppercase', fontStyle: 'italic', letterSpacing: '0.1em', color: '#D92323', margin: 0 }}>
             {project.subtitle}
@@ -128,11 +130,13 @@ function ProjectCard({ project, tilt = '-1deg' }: ProjectCardProps) {
           {project.brief}
         </p>
 
-        <div style={{ marginTop: 'auto', paddingTop: '8px' }}>
-          <CallingCardButton tone="chalk" href="#demo" icon={<span>↗</span>}>
-            View project
-          </CallingCardButton>
-        </div>
+        {project.link && (
+          <div style={{ marginTop: 'auto', paddingTop: '8px' }}>
+            <CallingCardButton tone="chalk" href={project.link} icon={<span>↗</span>}>
+              View project
+            </CallingCardButton>
+          </div>
+        )}
       </div>
     </article>
   );
@@ -152,15 +156,15 @@ export function ProjectsContent() {
           titleSize="48px"
           meta={
             <>
-              <SkewBadge tone="ink">2024 — 2026</SkewBadge>
-              <CallingCardButton tone="chalk" href="#archive" trailing={<span>→</span>}>
+              {yearRange && <SkewBadge tone="ink">{yearRange}</SkewBadge>}
+              <CallingCardButton tone="chalk" href={links.github} trailing={<span>→</span>}>
                 See all projects
               </CallingCardButton>
             </>
           }
         />
 
-        <div style={{ marginTop: '44px', flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '28px' }}>
+        <div style={{ marginTop: '44px', flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${Math.min(Math.max(projects.length, 1), 3)}, 1fr)`, gap: '28px' }}>
           {projects.map((project, i) => (
             <ProjectCard key={project.number} project={project} tilt={i % 2 === 0 ? '-1deg' : '1deg'} />
           ))}

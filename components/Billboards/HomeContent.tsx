@@ -1,7 +1,10 @@
 import React from 'react';
 import { RansomText } from '../p5/RansomText';
 import { SlashDivider } from '../p5/SlashDivider';
+import { PORTFOLIO_DATA } from '@/app/data/portfolio';
 import './billboard_glitch.css';
+
+const { name, greeting } = PORTFOLIO_DATA;
 
 /** The HELLO, I'M / SHAYAAN AMIR block. Rendered twice: the real one, and a copy used as the torn glitch slice. */
 function NameBlock({ decorative = false }: { decorative?: boolean }) {
@@ -20,7 +23,7 @@ function NameBlock({ decorative = false }: { decorative?: boolean }) {
             color: '#D92323',
           }}
         >
-          HELLO, I'M
+          {greeting}
         </span>
       </div>
 
@@ -41,7 +44,7 @@ function NameBlock({ decorative = false }: { decorative?: boolean }) {
               boxShadow: '6px 6px 0px #0D0D0D',
             }}
           >
-            SHAYAAN
+            {name.first}
           </span>
           <span
             style={{
@@ -57,7 +60,7 @@ function NameBlock({ decorative = false }: { decorative?: boolean }) {
               boxShadow: '6px 6px 0px #732424',
             }}
           >
-            AMIR
+            {name.last}
           </span>
         </span>
       </Heading>
