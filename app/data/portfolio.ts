@@ -23,6 +23,12 @@ export interface Role {
     points: string[];
 }
 
+export interface Screenshot {
+    /** Path under /public, e.g. '/projects/repolens/1.png', or a full URL. */
+    src: string;
+    alt: string;
+}
+
 export type ProjectStatus = 'LIVE' | 'IN PROGRESS' | 'COMPLETED' | 'CASE STUDY';
 
 export interface Project {
@@ -34,12 +40,16 @@ export interface Project {
     subtitle: string;
     /** One or two sentences: this is what fits on the card. */
     brief: string;
+    /** Bullet points shown in the project's modal. */
+    details: string[];
+    /** Shown in the modal's gallery. Leave empty for a placeholder frame. */
+    screenshots: Screenshot[];
     tech: string[];
     status: ProjectStatus;
     year: string;
     start: string;
     end?: string;
-    /** Repo or live URL. The "View project" button is hidden when omitted. */
+    /** GitHub repository. The modal's GitHub button is hidden when omitted. */
     link?: string;
 }
 
@@ -136,6 +146,17 @@ export const PORTFOLIO_DATA: PortfolioData = {
             titleAccent: 'Lens',
             subtitle: 'AI GitHub Repo Analysis',
             brief: 'Analyzes public GitHub repos with a Tree-sitter parsing pipeline, dependency graphs, semantic search, and AI chat grounded in file and line citations.',
+            details: [
+                'Full-stack platform built with Next.js, TypeScript, and FastAPI that analyzes public GitHub repositories, with code exploration, semantic search, and AI-assisted understanding.',
+                'Tree-sitter static analysis pipeline that extracts code symbols, resolves imports, and builds file-level dependency graphs.',
+                'Background indexing pipeline with ordered jobs for cloning, parsing, embedding, and summarization, with retry and recovery.',
+                'PostgreSQL and Qdrant store repository metadata, parsed code, and vector embeddings, powering semantic code search and retrieval-grounded AI chat with file and line citations.',
+            ],
+            screenshots: [
+                { src: 'https://raw.githubusercontent.com/shayaanamir/repo-lens/main/docs/dashboard.png', alt: 'RepoLens dashboard' },
+                { src: 'https://raw.githubusercontent.com/shayaanamir/repo-lens/main/docs/graph.png', alt: 'RepoLens file dependency graph' },
+                { src: 'https://raw.githubusercontent.com/shayaanamir/repo-lens/main/docs/chat.png', alt: 'RepoLens AI chat with file and line citations' },
+            ],
             tech: ['Next.js', 'FastAPI', 'Qdrant', 'PostgreSQL'],
             status: 'COMPLETED',
             year: '2026',
@@ -149,6 +170,12 @@ export const PORTFOLIO_DATA: PortfolioData = {
             titleAccent: 'ify',
             subtitle: 'Hobby Discovery & Community',
             brief: 'A React Native app for tracking hobbies, progress, and streaks, with community features that connect people who share interests.',
+            details: [
+                'React Native app for tracking hobbies, monitoring progress, and keeping activity streaks going.',
+                'Firebase Authentication and Firestore for user accounts and real-time cloud data sync.',
+                'Community features that connect people with shared hobbies, with UI flows built around habit-building.',
+            ],
+            screenshots: [],
             tech: ['React Native', 'Firebase', 'Firestore'],
             status: 'COMPLETED',
             year: '2026',
@@ -162,11 +189,37 @@ export const PORTFOLIO_DATA: PortfolioData = {
             titleAccent: 'Invest',
             subtitle: 'Alternative Investment Analytics',
             brief: 'A FastAPI backend and MongoDB data model for tracking alternative investments, starting with Bitcoin and Ethereum and built to add more asset classes.',
+            details: [
+                'FastAPI backend for tracking alternative investments, currently supporting Bitcoin and Ethereum, with a schema designed to add more asset classes easily.',
+                'MongoDB data model for investment and user interaction data, structured for efficient queries as the asset catalog grows.',
+                'RESTful endpoints for investment data management, built to support a planned frontend client.',
+            ],
+            screenshots: [],
             tech: ['FastAPI', 'MongoDB', 'REST APIs'],
             status: 'IN PROGRESS',
             year: '2026',
             start: 'Jan 2026',
             link: 'https://github.com/shayaanamir/AltInvest',
+        },
+        {
+            id: 'flood-alert-system',
+            title: 'Flood',
+            titleAccent: 'Alert',
+            subtitle: 'Community Flood Response',
+            brief: 'A MERN app with live weather and rainfall-based flood risk levels, nearby shelters on a map with filters, and community damage reports.',
+            details: [
+                'Full-stack MERN app that helps communities monitor, prepare for, and respond to floods.',
+                'Live temperature, rainfall, humidity, and wind data from the Open-Meteo API, with a flood risk dashboard that grades rainfall as Moderate, High, or Critical.',
+                'Finds shelters within 10 km using geolocation, shown on a Leaflet map and in a list with Available, Pet-friendly, and Accessible filters.',
+                'Community damage reports and alert monitoring through an Express and MongoDB REST API.',
+            ],
+            screenshots: [],
+            tech: ['React', 'Express', 'MongoDB', 'Leaflet'],
+            status: 'COMPLETED',
+            year: '2025',
+            start: 'Aug 2025',
+            end: 'Nov 2025',
+            link: 'https://github.com/shayaanamir/flood-alert-system',
         },
     ],
 

@@ -3,6 +3,7 @@ import { SlantBanner } from '../p5/SlantBanner';
 import { SkewBadge } from '../p5/SkewBadge';
 import { CallingCardButton } from '../p5/CallingCardButton';
 import { PORTFOLIO_DATA, type ProjectStatus } from '@/app/data/portfolio';
+import { ProjectModal } from './ProjectModal';
 import './billboard_glitch.css';
 
 const { projects: projectData, links } = PORTFOLIO_DATA;
@@ -16,8 +17,11 @@ const projects = projectData.map((p, i) => ({
   tags: p.tech.map((t) => t.toUpperCase()),
   status: p.status,
   year: p.year,
-  link: p.link,
 }));
+
+// Four cards across: tighten type and spacing so each card still fits the billboard height
+const compact = projects.length > 3;
+const titleSize = compact ? '30px' : '38px';
 
 const years = projectData.map((p) => Number(p.year)).filter(Number.isFinite);
 const yearRange = years.length === 0 ? ''
@@ -34,9 +38,10 @@ const statusStyle: Record<ProjectStatus, { bg: string; color: string }> = {
 interface ProjectCardProps {
   project: typeof projects[0];
   tilt?: string;
+  onOpen: () => void;
 }
 
-function ProjectCard({ project, tilt = '-1deg' }: ProjectCardProps) {
+function ProjectCard({ project, tilt = '-1deg', onOpen }: ProjectCardProps) {
   const [hovered, setHovered] = useState(false);
   const s = statusStyle[project.status];
 
@@ -93,19 +98,19 @@ function ProjectCard({ project, tilt = '-1deg' }: ProjectCardProps) {
       </div>
 
       {/* Body */}
-      <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', gap: '16px', padding: '22px 24px 26px' }}>
+      <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', gap: compact ? '12px' : '16px', padding: compact ? '18px 20px 20px' : '22px 24px 26px' }}>
         <div>
           <h3 style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', margin: '0 0 12px' }}>
-            <span style={{ background: '#FFFFFF', color: '#0D0D0D', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '38px', textTransform: 'uppercase', lineHeight: 1, padding: '4px 10px', boxShadow: '3px 3px 0px #0D0D0D' }}>
+            <span style={{ background: '#FFFFFF', color: '#0D0D0D', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: titleSize, textTransform: 'uppercase', lineHeight: 1, padding: '4px 10px', boxShadow: '3px 3px 0px #0D0D0D' }}>
               {project.title}
             </span>
             {project.titleB && (
-              <span style={{ background: '#D92323', color: '#FFFFFF', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '38px', textTransform: 'uppercase', lineHeight: 1, padding: '4px 10px', transform: 'rotate(-1deg)', boxShadow: '3px 3px 0px #0D0D0D' }}>
+              <span style={{ background: '#D92323', color: '#FFFFFF', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: titleSize, textTransform: 'uppercase', lineHeight: 1, padding: '4px 10px', transform: 'rotate(-1deg)', boxShadow: '3px 3px 0px #0D0D0D' }}>
                 {project.titleB}
               </span>
             )}
           </h3>
-          <p style={{ fontFamily: "'Barlow Condensed', Oswald, sans-serif", fontSize: '22px', fontWeight: 700, textTransform: 'uppercase', fontStyle: 'italic', letterSpacing: '0.1em', color: '#D92323', margin: 0 }}>
+          <p style={{ fontFamily: "'Barlow Condensed', Oswald, sans-serif", fontSize: compact ? '19px' : '22px', fontWeight: 700, textTransform: 'uppercase', fontStyle: 'italic', letterSpacing: compact ? '0.06em' : '0.1em', color: '#D92323', margin: 0 }}>
             {project.subtitle}
           </p>
         </div>
@@ -115,7 +120,7 @@ function ProjectCard({ project, tilt = '-1deg' }: ProjectCardProps) {
             <li key={tag} style={{
               padding: '4px 10px',
               fontFamily: "'Roboto Mono', ui-monospace, monospace",
-              fontSize: '16px', fontWeight: 700, letterSpacing: '0.08em',
+              fontSize: compact ? '14px' : '16px', fontWeight: 700, letterSpacing: '0.08em',
               background: i % 2 === 0 ? '#FFFFFF' : 'transparent',
               color: i % 2 === 0 ? '#0D0D0D' : '#FFFFFF',
               border: i % 2 === 0 ? 'none' : '2px solid #7B7B7B',
@@ -126,25 +131,27 @@ function ProjectCard({ project, tilt = '-1deg' }: ProjectCardProps) {
           ))}
         </ul>
 
-        <p style={{ fontFamily: "'Barlow Condensed', Oswald, sans-serif", fontSize: '26px', lineHeight: 1.3, color: 'rgba(255,255,255,0.9)', margin: 0 }}>
+        <p style={{ fontFamily: "'Barlow Condensed', Oswald, sans-serif", fontSize: compact ? '22px' : '26px', lineHeight: compact ? 1.25 : 1.3, color: 'rgba(255,255,255,0.9)', margin: 0 }}>
           {project.brief}
         </p>
 
-        {project.link && (
-          <div style={{ marginTop: 'auto', paddingTop: '8px' }}>
-            <CallingCardButton tone="chalk" href={project.link} icon={<span>↗</span>}>
-              View project
-            </CallingCardButton>
-          </div>
-        )}
+        <div style={{ marginTop: 'auto', paddingTop: '8px' }}>
+          <CallingCardButton tone="chalk" onClick={onOpen} icon={<span>↗</span>}>
+            View project
+          </CallingCardButton>
+        </div>
       </div>
     </article>
   );
 }
 
 export function ProjectsContent() {
+  const [openProject, setOpenProject] = useState<number | null>(null);
+  const closeProject = React.useCallback(() => setOpenProject(null), []);
+
   return (
     <div style={{
+      position: 'relative',
       width: '100%', height: '100%', background: '#0D0D0D',
       overflow: 'hidden', boxSizing: 'border-box',
     }}>
@@ -164,12 +171,26 @@ export function ProjectsContent() {
           }
         />
 
-        <div style={{ marginTop: '44px', flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${Math.min(Math.max(projects.length, 1), 3)}, 1fr)`, gap: '28px' }}>
+        <div style={{ marginTop: '44px', flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${Math.min(Math.max(projects.length, 1), 4)}, 1fr)`, gap: compact ? '22px' : '28px' }}>
           {projects.map((project, i) => (
-            <ProjectCard key={project.number} project={project} tilt={i % 2 === 0 ? '-1deg' : '1deg'} />
+            <ProjectCard
+              key={project.number}
+              project={project}
+              tilt={i % 2 === 0 ? '-1deg' : '1deg'}
+              onOpen={() => setOpenProject(i)}
+            />
           ))}
         </div>
       </div>
+
+      {openProject !== null && (
+        <ProjectModal
+          key={projectData[openProject].id}
+          project={projectData[openProject]}
+          number={projects[openProject].number}
+          onClose={closeProject}
+        />
+      )}
     </div>
   );
 }

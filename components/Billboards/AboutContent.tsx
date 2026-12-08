@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { SlantBanner } from '../p5/SlantBanner';
 import { SkewBadge } from '../p5/SkewBadge';
 import { CallingCardButton } from '../p5/CallingCardButton';
 import { PORTFOLIO_DATA, type SkillGroup } from '@/app/data/portfolio';
+import { useEscapeToClose } from './useEscapeToClose';
 import './billboard_glitch.css';
 
 const { name, title, location, about, skills, links } = PORTFOLIO_DATA;
@@ -19,18 +20,7 @@ const highlightTones = {
 function SkillModal({ skill, onClose }: { skill: SkillGroup; onClose: () => void }) {
   const [closeHovered, setCloseHovered] = useState(false);
 
-  // Escape closes the card only. Capture phase, so the page's own Escape handler
-  // (close menu, camera back home) never sees it.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
+  useEscapeToClose(onClose);
 
   return (
     <div
