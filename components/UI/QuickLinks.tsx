@@ -6,12 +6,11 @@ import { GithubLogo, LinkedinLogo } from '@/components/Billboards/icons';
 
 const { links } = PORTFOLIO_DATA;
 
-const iconLink: React.CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-  width: '40px', height: '40px',
-  background: '#0D0D0D', border: '2px solid #FFFFFF',
-  transform: 'skewX(-12deg)', boxShadow: '3px 3px 0 #D92323',
-};
+// Quiet by default (dim, thin outline, no fill); full strength on hover or keyboard focus.
+const base =
+  'inline-flex items-center justify-center h-8 border border-white/30 bg-black/55 text-white/65 backdrop-blur-[2px] ' +
+  'transition-colors duration-150 hover:border-white hover:bg-[#D92323] hover:text-white ' +
+  'focus-visible:border-white focus-visible:bg-[#D92323] focus-visible:text-white outline-none';
 
 /**
  * Always-visible resume and profile links, so a visitor can get the essentials
@@ -22,34 +21,31 @@ export function QuickLinks() {
     <nav
       data-ui
       aria-label="Quick links"
-      className="pointer-events-auto absolute right-3 top-3 sm:right-6 sm:top-5 z-40 flex items-center gap-2 sm:gap-3"
+      className="pointer-events-auto absolute right-3 top-3 sm:right-5 sm:top-4 z-40 flex items-center gap-1.5"
     >
       <a
         href={links.resume}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-block transition-transform hover:-translate-y-0.5"
-        style={{
-          transform: 'skewX(-12deg)', background: '#D92323', border: '2px solid #FFFFFF',
-          boxShadow: '3px 3px 0 #0D0D0D', padding: '7px 16px',
-        }}
+        className={`${base} px-3`}
+        style={{ transform: 'skewX(-12deg)' }}
       >
         <span style={{
           display: 'inline-block', transform: 'skewX(12deg)',
-          fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '15px',
-          textTransform: 'uppercase', letterSpacing: '0.06em', color: '#FFFFFF',
+          fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, fontSize: '14px',
+          textTransform: 'uppercase', letterSpacing: '0.14em',
         }}>
-          ↓ Resume
+          Resume
         </span>
       </a>
-      <a href={links.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" style={iconLink}>
-        <span style={{ display: 'inline-block', width: '22px', height: '22px', transform: 'skewX(12deg)' }}>
-          <GithubLogo color="#FFFFFF" />
+      <a href={links.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" className={`${base} w-8`} style={{ transform: 'skewX(-12deg)' }}>
+        <span style={{ display: 'inline-block', width: '16px', height: '16px', transform: 'skewX(12deg)' }}>
+          <GithubLogo color="currentColor" />
         </span>
       </a>
-      <a href={links.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" style={iconLink}>
-        <span style={{ display: 'inline-block', width: '20px', height: '20px', transform: 'skewX(12deg)' }}>
-          <LinkedinLogo color="#FFFFFF" />
+      <a href={links.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className={`${base} w-8`} style={{ transform: 'skewX(-12deg)' }}>
+        <span style={{ display: 'inline-block', width: '15px', height: '15px', transform: 'skewX(12deg)' }}>
+          <LinkedinLogo color="currentColor" />
         </span>
       </a>
     </nav>
