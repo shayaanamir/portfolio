@@ -41,3 +41,5 @@ yarn-error.log*
 next-env.d.ts
 
 models/
+# local backups (original 3D model is also in git history)
+backups/
