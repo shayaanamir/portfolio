@@ -2,12 +2,11 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import dynamic from 'next/dynamic';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import Background from '@/components/UI/Background';
 import Layout from '@/components/UI/Layout';
 import { RadialMenu } from '@/components/UI/RadialMenu';
 import { PressAnyKey } from '@/components/UI/PressAnyKey';
-import { LoadingScreen } from '@/components/UI/LoadingScreen';
 import { QuickLinks } from '@/components/UI/QuickLinks';
 import { menuItems } from '@/data/menuItems';
 import { MobileSectionSheet } from '@/components/Mobile/MobileSectionSheet';
@@ -17,6 +16,15 @@ import { MobileExperience } from '@/components/Mobile/MobileExperience';
 import { MobileContact } from '@/components/Mobile/MobileContact';
 import { useCameraArrived, useIsMobileLayout } from '@/components/Mobile/hooks';
 import { dialGesture } from '@/components/UI/dialGesture';
+import { SimplePortfolio } from '@/components/Simple/SimplePortfolio';
+import { useSimpleMode } from '@/components/Simple/useSimpleMode';
+
+// The 3D scene (and three.js with it) only downloads in 3D mode
+const Background = dynamic(() => import('@/components/UI/Background'), { ssr: false });
+const LoadingScreen = dynamic(
+  () => import('@/components/UI/LoadingScreen').then((m) => m.LoadingScreen),
+  { ssr: false, loading: () => <div className="absolute inset-0 z-30 bg-[#141414]" /> },
+);
 
 /** Phone layouts for billboards. A section without one keeps showing its 3D billboard. */
 const MOBILE_SECTIONS: Record<string, () => React.ReactElement> = {
@@ -29,6 +37,13 @@ const MOBILE_SECTIONS: Record<string, () => React.ReactElement> = {
 const IGNORED_KEYS = ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'];
 
 export default function Home() {
+  const [simple, setSimple] = useSimpleMode();
+  if (simple) return <SimplePortfolio onExit={() => setSimple(false)} />;
+  return <CityPortfolio onSimple={() => setSimple(true)} />;
+}
+
+/** The full experience: the 3D city with a billboard per section. */
+function CityPortfolio({ onSimple }: { onSimple: () => void }) {
   const [mounted, setMounted] = useState(false);
   const [introDone, setIntroDone] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -195,8 +210,8 @@ export default function Home() {
       className="fixed inset-0 pointer-events-none select-none"
       style={{ zIndex: 999999, isolation: 'isolate' }}
     >
-      <AnimatePresence>{loaded ? null : <LoadingScreen key="loading" />}</AnimatePresence>
-      <QuickLinks />
+      <AnimatePresence>{loaded ? null : <LoadingScreen key="loading" onSimple={onSimple} />}</AnimatePresence>
+      <QuickLinks onSimple={onSimple} />
       <AnimatePresence>
         {sheetOpen ? (
           <MobileSectionSheet

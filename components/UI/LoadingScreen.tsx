@@ -11,7 +11,7 @@ const { name, title, location, about } = PORTFOLIO_DATA;
  * Shown while the 3D city downloads, so the first thing a visitor sees is
  * who this is and what they do, not a blank screen.
  */
-export function LoadingScreen() {
+export function LoadingScreen({ onSimple }: { onSimple?: () => void }) {
   const reduce = useReducedMotion();
   const { progress } = useProgress();
   const pct = Math.round(progress);
@@ -47,6 +47,20 @@ export function LoadingScreen() {
           <div className="h-full transition-[width] duration-200" style={{ width: `${pct}%`, background: '#D92323' }} />
         </div>
       </div>
+
+      {onSimple && (
+        <button
+          type="button"
+          data-ui
+          onClick={onSimple}
+          className="pointer-events-auto mt-8 self-start px-4 py-2 text-white outline-none transition-colors hover:bg-white hover:text-black focus-visible:bg-white focus-visible:text-black"
+          style={{ border: '2px solid #FFFFFF', transform: 'skewX(-12deg)' }}
+        >
+          <span style={{ display: 'inline-block', transform: 'skewX(12deg)', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '14px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+            Skip the city: simple mode →
+          </span>
+        </button>
+      )}
     </motion.div>
   );
 }
