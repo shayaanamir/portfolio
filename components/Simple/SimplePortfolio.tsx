@@ -42,7 +42,8 @@ function useIsWide(): boolean {
 }
 
 const HAZARD = 'repeating-linear-gradient(-45deg, #D92323 0 12px, #0D0D0D 12px 24px)';
-const NAV_HEIGHT = 64;
+/** Two rows: links on top, section tabs below. */
+const NAV_HEIGHT = 98;
 
 interface SimplePortfolioProps {
   onExit: () => void;
@@ -130,45 +131,66 @@ function SimpleScrollPage({ onExit }: SimplePortfolioProps) {
   );
 }
 
+/**
+ * Two rows, so nothing has to hide on a phone: initials, Resume and the 3D switch on top,
+ * then all four section tabs sharing the full width, their text scaling with the screen.
+ */
 function SimpleNav({ active, onJump, onExit }: { active: string | null; onJump: (id: string) => void; onExit: () => void }) {
   return (
     <nav
       aria-label="Sections"
-      className="sticky top-0 z-40 flex items-center gap-2 px-3 sm:gap-3 sm:px-5"
+      className="sticky top-0 z-40 flex flex-col"
       style={{ height: NAV_HEIGHT, background: '#0D0D0D', borderBottom: '3px solid #FFFFFF', boxShadow: '0 4px 0 #D92323' }}
     >
-      <button
-        type="button"
-        onClick={() => onJump('top')}
-        aria-label="Back to top"
-        className="shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white"
-        style={{ background: '#D92323', border: '2px solid #FFFFFF', transform: 'skewX(-12deg)', padding: '4px 10px', boxShadow: '3px 3px 0 #732424' }}
-      >
-        <span style={{ display: 'inline-block', transform: 'skewX(12deg)', fontFamily: ARCHIVO, fontSize: '18px', lineHeight: 1, color: '#FFFFFF' }}>
-          {name.first[0]}{name.last[0]}
-        </span>
-      </button>
+      <div className="flex flex-1 items-center justify-between gap-2 px-3 sm:px-5">
+        <button
+          type="button"
+          onClick={() => onJump('top')}
+          aria-label="Back to top"
+          className="shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white"
+          style={{ background: '#D92323', border: '2px solid #FFFFFF', transform: 'skewX(-12deg)', padding: '4px 10px', boxShadow: '3px 3px 0 #732424' }}
+        >
+          <span style={{ display: 'inline-block', transform: 'skewX(12deg)', fontFamily: ARCHIVO, fontSize: '18px', lineHeight: 1, color: '#FFFFFF' }}>
+            {name.first[0]}{name.last[0]}
+          </span>
+        </button>
 
-      {/* Section tabs: scroll sideways on narrow screens */}
-      <ul className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-2 sm:gap-2" style={{ listStyle: 'none', margin: 0, scrollbarWidth: 'none' }}>
+        <div className="flex shrink-0 items-center gap-2">
+          <a
+            href={links.resume}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-8 items-center px-3 outline-none transition-colors hover:bg-white hover:text-black focus-visible:bg-white focus-visible:text-black"
+            style={{ transform: 'skewX(-12deg)', border: '2px solid #FFFFFF', color: '#FFFFFF' }}
+          >
+            <span style={{ display: 'inline-block', transform: 'skewX(12deg)', fontFamily: BARLOW, fontWeight: 700, fontSize: '14px', textTransform: 'uppercase', letterSpacing: '0.14em' }}>
+              Resume
+            </span>
+          </a>
+          <ModeButton onClick={onExit} />
+        </div>
+      </div>
+
+      {/* Section tabs: all four always visible, each as wide as its label needs */}
+      <ul className="flex items-center gap-1.5 px-3 pb-2.5 sm:gap-2 sm:px-5" style={{ listStyle: 'none', margin: 0 }}>
         {menuItems.map((item) => {
           const on = active === item.id;
           return (
-            <li key={item.id} className="shrink-0">
+            <li key={item.id} className="min-w-0 flex-auto">
               <button
                 type="button"
                 onClick={() => onJump(item.id)}
                 aria-current={on ? 'true' : undefined}
-                className="outline-none transition-colors duration-150 hover:bg-white hover:text-black focus-visible:bg-white focus-visible:text-black"
+                className="w-full outline-none transition-colors duration-150 hover:bg-white hover:text-black focus-visible:bg-white focus-visible:text-black"
                 style={{
                   transform: 'skewX(-12deg)',
                   border: `2px solid ${on ? '#FFFFFF' : 'rgba(255,255,255,0.35)'}`,
                   background: on ? '#D92323' : 'transparent',
                   color: '#FFFFFF',
-                  padding: '5px 10px',
+                  padding: '6px 4px',
                 }}
               >
-                <span style={{ display: 'inline-block', transform: 'skewX(12deg)', fontFamily: ARCHIVO, fontSize: '13px', letterSpacing: '0.06em', lineHeight: 1 }}>
+                <span style={{ display: 'inline-block', transform: 'skewX(12deg)', fontFamily: ARCHIVO, fontSize: 'clamp(9.5px, 3vw, 14px)', letterSpacing: '0.03em', lineHeight: 1, whiteSpace: 'nowrap' }}>
                   {item.label}
                 </span>
               </button>
@@ -176,21 +198,6 @@ function SimpleNav({ active, onJump, onExit }: { active: string | null; onJump: 
           );
         })}
       </ul>
-
-      <div className="flex shrink-0 items-center gap-1.5">
-        <a
-          href={links.resume}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hidden h-8 items-center px-3 outline-none transition-colors hover:bg-white hover:text-black focus-visible:bg-white focus-visible:text-black sm:inline-flex"
-          style={{ transform: 'skewX(-12deg)', border: '2px solid #FFFFFF', color: '#FFFFFF' }}
-        >
-          <span style={{ display: 'inline-block', transform: 'skewX(12deg)', fontFamily: BARLOW, fontWeight: 700, fontSize: '14px', textTransform: 'uppercase', letterSpacing: '0.14em' }}>
-            Resume
-          </span>
-        </a>
-        <ModeButton onClick={onExit} />
-      </div>
     </nav>
   );
 }
