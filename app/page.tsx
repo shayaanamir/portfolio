@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -35,6 +35,8 @@ const MOBILE_SECTIONS: Record<string, () => React.ReactElement> = {
   contact: MobileContact,
 };
 
+const noopSubscribe = () => () => {};
+
 const IGNORED_KEYS = ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'];
 
 export default function Home() {
@@ -45,7 +47,8 @@ export default function Home() {
 
 /** The full experience: the 3D city with a billboard per section. */
 function CityPortfolio({ onSimple }: { onSimple: () => void }) {
-  const [mounted, setMounted] = useState(false);
+  // False while prerendering, true in the browser: the UI portal needs document.body
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [introDone, setIntroDone] = useState(false);
   const [loaded, setLoaded] = useState(false);
   // The visitor clicked or pressed a key on the loading screen. Browsers only allow sound
@@ -67,7 +70,6 @@ function CityPortfolio({ onSimple }: { onSimple: () => void }) {
   const activeIndex = menuItems.findIndex((item) => item.id === activeSection);
 
   useEffect(() => {
-    setMounted(true);
     preloadNavSound();
   }, []);
 

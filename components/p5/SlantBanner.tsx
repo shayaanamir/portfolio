@@ -1,6 +1,5 @@
 import React from 'react';
 import { RansomText } from './RansomText';
-import { SkewBadge } from './SkewBadge';
 
 interface SlantBannerProps {
   kicker: string;

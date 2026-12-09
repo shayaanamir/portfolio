@@ -5,13 +5,22 @@
  * Runs before `npm run dev` and `npm run build`; run it by hand with `npm run screenshots`.
  * A project is fetched when it has a GitHub `link` and no `screenshots` of its own in portfolio.ts.
  * If a README cannot be fetched (offline, rate limit), the screenshots saved last time are kept.
+ *
+ * Each screenshot is downloaded, scaled down and saved as WebP in public/screenshots (gitignored),
+ * so the site serves small images itself instead of full-size PNGs from GitHub. An image that
+ * cannot be downloaded keeps its GitHub address.
  */
-import { readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 
 const root = new URL('..', import.meta.url);
 const DATA_FILE = fileURLToPath(new URL('app/data/portfolio.ts', root));
 const OUT_FILE = fileURLToPath(new URL('app/data/readme-screenshots.json', root));
+const IMAGE_DIR = fileURLToPath(new URL('public/screenshots/', root));
+/** Wide enough for the lightbox on a 1080p screen; the billboards show them smaller. */
+const MAX_WIDTH = 1600;
 
 /** Images in a README that are not screenshots. */
 const SKIP_HOSTS = ['img.shields.io', 'badge.fury.io', 'badgen.net', 'github.com/actions', 'codecov.io', 'skillicons.dev'];
@@ -84,15 +93,46 @@ async function fetchScreenshots({ id, repo }) {
     return shots;
 }
 
+/**
+ * Save one screenshot as WebP in public/screenshots and return its local path. The file is
+ * named after the image's address, so an image already saved is not downloaded again.
+ */
+async function localize(projectId, source) {
+    const name = `${projectId}-${createHash('sha1').update(source).digest('hex').slice(0, 12)}.webp`;
+    const file = IMAGE_DIR + name;
+    const exists = await access(file).then(() => true, () => false);
+    if (!exists) {
+        const res = await fetch(source);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const input = Buffer.from(await res.arrayBuffer());
+        // First frame only: an animated GIF becomes a still, as it is shown in a gallery
+        await sharp(input).rotate().resize({ width: MAX_WIDTH, withoutEnlargement: true }).webp({ quality: 80 }).toFile(file);
+    }
+    return `/screenshots/${name}`;
+}
+
 const previous = JSON.parse(await readFile(OUT_FILE, 'utf8').catch(() => '{}'));
+await mkdir(IMAGE_DIR, { recursive: true });
 const result = {};
 for (const project of await readProjects()) {
+    let shots;
     try {
-        result[project.id] = await fetchScreenshots(project);
-        console.log(`[screenshots] ${project.id}: ${result[project.id].length} from ${project.repo}`);
+        shots = await fetchScreenshots(project);
+        console.log(`[screenshots] ${project.id}: ${shots.length} from ${project.repo}`);
     } catch (err) {
-        result[project.id] = previous[project.id] ?? [];
-        console.warn(`[screenshots] ${project.id}: kept ${result[project.id].length} saved (${err.message})`);
+        // `source` is the GitHub address; the local copy may be missing on a fresh checkout
+        shots = (previous[project.id] ?? []).map(({ source, src, alt }) => ({ src: source ?? src, alt }));
+        console.warn(`[screenshots] ${project.id}: kept ${shots.length} saved (${err.message})`);
     }
+    result[project.id] = await Promise.all(
+        shots.map(async ({ src: source, alt }) => {
+            try {
+                return { src: await localize(project.id, source), alt, source };
+            } catch (err) {
+                console.warn(`[screenshots] ${project.id}: using GitHub copy of ${source} (${err.message})`);
+                return { src: source, alt, source };
+            }
+        }),
+    );
 }
 await writeFile(OUT_FILE, JSON.stringify(result, null, 4) + '\n');

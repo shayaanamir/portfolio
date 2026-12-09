@@ -44,7 +44,7 @@ export function RansomText({ text, unit = 'word', fontSize = '28px' }: RansomTex
               fontSize,
               padding: '0 2px',
             }} aria-hidden="true">
-              //
+              {'//'}
             </span>
           );
         }

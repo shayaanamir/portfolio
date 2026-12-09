@@ -43,3 +43,6 @@ next-env.d.ts
 models/
 # local backups (original 3D model is also in git history)
 backups/
+
+# README screenshots, made by scripts/fetch-readme-screenshots.mjs on dev/build
+/public/screenshots/

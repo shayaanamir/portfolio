@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useState } from 'react';
 import './billboard_glitch.css';
 
 /**
@@ -34,14 +34,18 @@ function Tile() {
   return <polygon points={TILE_POINTS} fill="#FFFFFF" transform="rotate(9)" />;
 }
 
-export function BillboardLogo() {
-  // Random phase per billboard so they neither float nor glitch in sync
-  const timing = useMemo(() => ({
+function randomTiming() {
+  return {
     floatX: `${-Math.random() * 9}s`,
     floatY: `${-Math.random() * 7}s`,
     glitchDelay: `${-Math.random() * 6}s`,
     glitchDuration: `${5 + Math.random() * 2.5}s`,
-  }), []);
+  };
+}
+
+export function BillboardLogo() {
+  // Random phase per billboard so they neither float nor glitch in sync
+  const [timing] = useState(randomTiming);
 
   return (
     <div style={{

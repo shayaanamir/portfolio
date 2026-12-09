@@ -32,7 +32,7 @@ type BillboardData = {
 };
 
 export function BillboardContent({ sceneModel, activeSection }: BillboardContentProps) {
-    const { gl, scene, camera, size } = useThree();
+    const { gl, scene, size } = useThree();
     const css3DRendererRef = useRef<CSS3DRenderer | null>(null);
     const containerRef = useRef<HTMLDivElement | null>(null);
     const billboardsRef = useRef<Map<string, BillboardData>>(new Map());
@@ -181,12 +181,13 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
             activeBillboard.element.style.pointerEvents = 'auto';
         }
 
+        const billboards = billboardsRef.current;
         return () => {
-            billboardsRef.current.forEach(({ cssObject, root }) => {
+            billboards.forEach(({ cssObject, root }) => {
                 scene.remove(cssObject);
                 root.unmount();
             });
-            billboardsRef.current.clear();
+            billboards.clear();
 
             if (containerRef.current && containerRef.current.parentElement) {
                 containerRef.current.parentElement.removeChild(containerRef.current);
@@ -195,6 +196,9 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
             css3DRendererRef.current = null;
             containerRef.current = null;
         };
+        // Built once per model. activeSection and size are only read for the first frame:
+        // later changes are handled by the effects below, without rebuilding every billboard.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [sceneModel, gl, scene]);
 
     // Update billboard visibility with glitch trigger
@@ -417,13 +421,11 @@ function finishGlitch(billboard: BillboardData, showContent: boolean) {
 // Helper function to calculate billboard size
 function getBillboardSize(billboard: Object3D): Vector3 {
     let localSize = new Vector3();
-    let meshCount = 0;
     const worldScale = new Vector3();
     billboard.getWorldScale(worldScale);
 
     billboard.traverse((child) => {
         if ((child as Mesh).isMesh) {
-            meshCount++;
             const mesh = child as Mesh;
 
             if (mesh.geometry) {

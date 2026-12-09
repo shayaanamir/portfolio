@@ -1,6 +1,4 @@
 import React from 'react';
-import { RansomText } from '../p5/RansomText';
-import { SlashDivider } from '../p5/SlashDivider';
 import { PORTFOLIO_DATA } from '@/app/data/portfolio';
 import './billboard_glitch.css';
 

@@ -6,7 +6,7 @@
  */
 
 const NAV_SRC = '/audio/menu-move.wav';
-const MUSIC_SRC = '/audio/royal-days.mp3';
+const MUSIC_SRC = '/audio/royal-days.m4a';
 const NAV_VOLUME = 0.2;
 const MUSIC_VOLUME = 0.07;
 const MUSIC_KEY = 'portfolio-music';
@@ -156,6 +156,9 @@ export function unlockAudio() {
   if (typeof window === 'undefined') return;
   void loadNav();
   if (ctx?.state === 'suspended') void ctx.resume();
+  // Music is off: don't download the track at all. Switching it on later is itself a
+  // click, so the browser lets it play then without unlocking it here.
+  if (!isMusicOn()) return;
   const el = getMusic();
   if (!el.paused) return;
   unlocking = true;

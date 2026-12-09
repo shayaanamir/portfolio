@@ -2,11 +2,17 @@
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useRef, useEffect, useMemo, useState } from 'react';
-import { Vector3, Object3D, Material, MeshStandardMaterial, Mesh } from 'three';
+import { Vector3, Object3D, Material, MeshStandardMaterial, Mesh, Points } from 'three';
 import { PerspectiveCamera, useGLTF } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import { BillboardContent } from './BillboardContent';
 import { cameraTravel } from './cameraTravel';
+
+// The model is Draco-compressed; its decoder is served from public/draco rather than a CDN
+const MODEL_URL = '/models/scene.glb';
+const DRACO_PATH = '/draco/';
+// Start downloading the model as soon as this module loads, not when the Canvas first renders
+useGLTF.preload(MODEL_URL, DRACO_PATH);
 
 // Zone type definition
 type Zone = {
@@ -103,6 +109,9 @@ function CameraRig({
     const flownIn = useRef(false);
     const introNotifiedRef = useRef(false);
     const [introFinished, setIntroFinished] = useState(false);
+    // A model without a start position skips the fly-in: the camera starts at home, ready to travel
+    const skipsIntro = zones !== DEFAULT_ZONES && !zones.start && !!zones.home;
+    const introReady = introFinished || skipsIntro;
 
     // Base (sway-free) camera position and look target. Sway is layered on top each frame.
     const basePos = useRef(new Vector3().copy(zones.home.camPos));
@@ -157,10 +166,10 @@ function CameraRig({
     };
 
     useEffect(() => {
-        if (introFinished && zones[activeSection]) {
+        if (introReady && zones[activeSection]) {
             startTween(zones[activeSection].camPos, zones[activeSection].camLookAt, false, activeSection);
         }
-    }, [activeSection, zones, introFinished]);
+    }, [activeSection, zones, introReady]);
 
     // Initialize camera position on first load
     useEffect(() => {
@@ -203,7 +212,6 @@ function CameraRig({
 
                 hasInitialized.current = true;
                 cameraTravel.arrivedAt = 'home';
-                setIntroFinished(true);
                 notifyIntroComplete();
             }
         }
@@ -274,7 +282,7 @@ function CameraRig({
 function SceneAnimations({ scene }: { scene: Object3D }) {
     const windowMaterialsRef = useRef<MeshStandardMaterial[]>([]);
     const beaconMeshesRef = useRef<Mesh[]>([]);
-    const redLightMaterialRef = useRef<Material | null>(null);
+    const redLightMaterialRef = useRef<MeshStandardMaterial | null>(null);
     const redLightOffMaterialRef = useRef<Material | null>(null);
     const beaconStateRef = useRef(false); // false = off, true = on
     const lastBeaconToggleRef = useRef(0);
@@ -284,7 +292,7 @@ function SceneAnimations({ scene }: { scene: Object3D }) {
     useEffect(() => {
         const windowMaterials: MeshStandardMaterial[] = [];
         const beaconMeshes: Mesh[] = [];
-        let redLight: Material | null = null;
+        let redLight: MeshStandardMaterial | null = null;
         let redLightOff: Material | null = null;
 
         scene.traverse((child) => {
@@ -301,7 +309,7 @@ function SceneAnimations({ scene }: { scene: Object3D }) {
                 // Find beacon meshes with red_light material
                 if (material && material.name === 'red_light') {
                     beaconMeshes.push(mesh);
-                    if (!redLight) redLight = material;
+                    if (!redLight) redLight = material as MeshStandardMaterial;
                     console.log('✓ Found beacon with red_light material');
                 }
 
@@ -380,8 +388,7 @@ function SceneAnimations({ scene }: { scene: Object3D }) {
             const intensity = beaconStateRef.current ? 10.0 : 0.5;
 
             if (redLightMaterialRef.current) {
-                // Cast to any since we know it's a standard material with emissiveIntensity
-                (redLightMaterialRef.current as any).emissiveIntensity = intensity;
+                redLightMaterialRef.current.emissiveIntensity = intensity;
             }
         }
     });
@@ -390,7 +397,7 @@ function SceneAnimations({ scene }: { scene: Object3D }) {
 }
 
 function SceneModel({ onZonesExtracted, activeSection, onLoaded }: { onZonesExtracted: (zones: ZonesConfig) => void; activeSection: string; onLoaded?: () => void }) {
-    const { scene } = useGLTF('/models/scene.glb');
+    const { scene } = useGLTF(MODEL_URL, DRACO_PATH);
 
     const zones = useMemo(() => {
         const extractedZones: ZonesConfig = {};
@@ -478,21 +485,23 @@ function SceneModel({ onZonesExtracted, activeSection, onLoaded }: { onZonesExtr
     );
 }
 
+/** Random star positions, made once per mount (a state initializer, so re-renders keep them). */
+function makeStarPositions() {
+    const starCount = 2000;
+    const pos = new Float32Array(starCount * 3);
+
+    for (let i = 0; i < starCount * 3; i += 3) {
+        pos[i] = (Math.random() - 0.5) * 2000;     // x
+        pos[i + 1] = Math.random() * 1000;         // y
+        pos[i + 2] = (Math.random() - 0.5) * 2000; // z
+    }
+
+    return pos;
+}
+
 function StarrySky() {
-    const pointsRef = useRef<any>(null);
-
-    const positions = useMemo(() => {
-        const starCount = 2000;
-        const pos = new Float32Array(starCount * 3);
-
-        for (let i = 0; i < starCount * 3; i += 3) {
-            pos[i] = (Math.random() - 0.5) * 2000;     // x
-            pos[i + 1] = Math.random() * 1000;         // y
-            pos[i + 2] = (Math.random() - 0.5) * 2000; // z
-        }
-
-        return pos;
-    }, []);
+    const pointsRef = useRef<Points>(null);
+    const [positions] = useState(makeStarPositions);
 
     // Animate stars slowly
     useFrame((state, delta) => {
