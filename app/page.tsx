@@ -18,6 +18,7 @@ import { useCameraArrived, useIsMobileLayout } from '@/components/Mobile/hooks';
 import { dialGesture } from '@/components/UI/dialGesture';
 import { SimplePortfolio } from '@/components/Simple/SimplePortfolio';
 import { useSimpleMode } from '@/components/Simple/useSimpleMode';
+import { playNavSound, preloadNavSound, startMusic, unlockAudio } from '@/components/Audio/sound';
 
 // The 3D scene (and three.js with it) only downloads in 3D mode
 const Background = dynamic(() => import('@/components/UI/Background'), { ssr: false });
@@ -47,6 +48,9 @@ function CityPortfolio({ onSimple }: { onSimple: () => void }) {
   const [mounted, setMounted] = useState(false);
   const [introDone, setIntroDone] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  // The visitor clicked or pressed a key on the loading screen. Browsers only allow sound
+  // after an interaction, so the fly-in (and the music after it) waits for this.
+  const [entered, setEntered] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const reduce = useReducedMotion();
@@ -64,22 +68,35 @@ function CityPortfolio({ onSimple }: { onSimple: () => void }) {
 
   useEffect(() => {
     setMounted(true);
+    preloadNavSound();
   }, []);
 
-  // Safety fallback: if the 3D scene doesn't finish its intro within 4s of loading, reveal the prompt
+  // The music comes in once the intro fly-in has finished
   useEffect(() => {
-    if (!loaded) return;
+    if (introDone) startMusic();
+  }, [introDone]);
+
+  // Safety fallback: if the 3D scene doesn't finish its intro within 4s of entering, reveal the prompt
+  useEffect(() => {
+    if (!entered) return;
     const timer = setTimeout(() => {
       setIntroDone(true);
     }, 4000);
     return () => clearTimeout(timer);
-  }, [loaded]);
+  }, [entered]);
+
+  const handleEnter = useCallback(() => {
+    unlockAudio();
+    playNavSound();
+    setEntered(true);
+  }, []);
 
   const handleLoaded = useCallback(() => {
     setLoaded(true);
   }, []);
 
   const handleOpen = useCallback(() => {
+    playNavSound();
     setMenuOpen(true);
     // Transition scene immediately to the first active menu item
     if (menuItems.length > 0) {
@@ -100,6 +117,7 @@ function CityPortfolio({ onSimple }: { onSimple: () => void }) {
 
   // Moving on from inside the sheet keeps reading: it reopens at the next section
   const handleSheetNavigate = useCallback((id: string) => {
+    playNavSound();
     setOpenFor(id);
     setActiveSection(id);
   }, []);
@@ -185,7 +203,9 @@ function CityPortfolio({ onSimple }: { onSimple: () => void }) {
       if (!loaded) return;
       if (IGNORED_KEYS.includes(e.key)) return;
       e.preventDefault();
-      handleOpen();
+      // The first key press only enters the city and starts the fly-in
+      if (!entered) handleEnter();
+      else handleOpen();
     };
 
     const onPointerDown = (e: MouseEvent | PointerEvent) => {
@@ -193,7 +213,8 @@ function CityPortfolio({ onSimple }: { onSimple: () => void }) {
       // Clicks on overlay links (resume, GitHub, LinkedIn) shouldn't also open the menu
       if ((e.target as Element | null)?.closest?.('[data-ui]')) return;
       // Allow any mouse button click to enter
-      handleOpen();
+      if (!entered) handleEnter();
+      else handleOpen();
     };
 
     window.addEventListener('keydown', onKey);
@@ -202,7 +223,7 @@ function CityPortfolio({ onSimple }: { onSimple: () => void }) {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [menuOpen, loaded, handleClose, handleOpen]);
+  }, [menuOpen, loaded, entered, handleClose, handleOpen, handleEnter]);
 
   const uiLayer = (
     <div
@@ -210,7 +231,7 @@ function CityPortfolio({ onSimple }: { onSimple: () => void }) {
       className="fixed inset-0 pointer-events-none select-none"
       style={{ zIndex: 999999, isolation: 'isolate' }}
     >
-      <AnimatePresence>{loaded ? null : <LoadingScreen key="loading" onSimple={onSimple} />}</AnimatePresence>
+      <AnimatePresence>{entered ? null : <LoadingScreen key="loading" ready={loaded} onSimple={onSimple} />}</AnimatePresence>
       <QuickLinks onSimple={onSimple} />
       <AnimatePresence>
         {sheetOpen ? (
@@ -281,6 +302,7 @@ function CityPortfolio({ onSimple }: { onSimple: () => void }) {
         onIntroComplete={handleIntroComplete}
         onLoaded={handleLoaded}
         paused={sheetOpen}
+        started={entered}
       />
 
       {/* Render UI layer directly into document.body to guarantee it is above all CSS3D billboards */}

@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import React, { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Volume2 } from 'lucide-react';
 import { useProgress } from '@react-three/drei';
 import { PORTFOLIO_DATA } from '@/app/data/portfolio';
 
@@ -9,12 +10,17 @@ const { name, title, location, about } = PORTFOLIO_DATA;
 
 /**
  * Shown while the 3D city downloads, so the first thing a visitor sees is
- * who this is and what they do, not a blank screen.
+ * who this is and what they do, not a blank screen. Once it's `ready` it asks the
+ * visitor to enter: that click is what lets the browser play the music after the fly-in.
+ * The click / key itself is handled by the page's window listeners.
  */
-export function LoadingScreen({ onSimple }: { onSimple?: () => void }) {
+export function LoadingScreen({ ready = false, onSimple }: { ready?: boolean; onSimple?: () => void }) {
   const reduce = useReducedMotion();
   const { progress } = useProgress();
-  const pct = Math.round(progress);
+  const pct = ready ? 100 : Math.round(progress);
+  const [touch] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches,
+  );
 
   return (
     <motion.div
@@ -38,14 +44,46 @@ export function LoadingScreen({ onSimple }: { onSimple?: () => void }) {
         {about.headline}
       </p>
 
-      <div className="mt-10 w-full max-w-md">
-        <div className="flex justify-between" style={{ fontFamily: "'Roboto Mono', monospace", fontSize: '12px', letterSpacing: '0.18em', color: 'rgba(255,255,255,0.6)' }}>
-          <span>LOADING THE CITY</span>
-          <span>{pct}%</span>
-        </div>
-        <div className="mt-2 h-3 w-full" style={{ background: '#2a2a2a', transform: 'skewX(-12deg)', border: '2px solid #FFFFFF' }}>
-          <div className="h-full transition-[width] duration-200" style={{ width: `${pct}%`, background: '#D92323' }} />
-        </div>
+      <div className="mt-10 w-full max-w-md" style={{ minHeight: '88px' }}>
+        <AnimatePresence mode="wait" initial={false}>
+          {ready ? (
+            <motion.div
+              key="enter"
+              className="flex flex-col items-start gap-3"
+              initial={reduce ? false : { opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+            >
+              <motion.button
+                type="button"
+                aria-label="Enter the city"
+                className="pointer-events-auto cursor-pointer px-6 py-3 outline-none focus-visible:ring-2 focus-visible:ring-white"
+                style={{ background: '#D92323', border: '3px solid #FFFFFF', boxShadow: '5px 5px 0 #0D0D0D', skewX: -12 }}
+                animate={reduce ? undefined : { scale: [1, 1.04, 1] }}
+                transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+                autoFocus
+              >
+                <span style={{ display: 'inline-block', transform: 'skewX(12deg)', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '22px', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#FFFFFF' }}>
+                  {touch ? 'Tap to enter' : 'Click to enter'} ▶
+                </span>
+              </motion.button>
+              <span className="inline-flex items-center gap-2" style={{ fontFamily: "'Roboto Mono', monospace", fontSize: '12px', letterSpacing: '0.18em', color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase' }}>
+                <Volume2 size={14} strokeWidth={2.4} aria-hidden="true" />
+                {touch ? 'Sound on' : 'Or press any key · sound on'}
+              </span>
+            </motion.div>
+          ) : (
+            <motion.div key="progress" exit={reduce ? undefined : { opacity: 0 }} transition={{ duration: 0.15 }}>
+              <div className="flex justify-between" style={{ fontFamily: "'Roboto Mono', monospace", fontSize: '12px', letterSpacing: '0.18em', color: 'rgba(255,255,255,0.6)' }}>
+                <span>LOADING THE CITY</span>
+                <span>{pct}%</span>
+              </div>
+              <div className="mt-2 h-3 w-full" style={{ background: '#2a2a2a', transform: 'skewX(-12deg)', border: '2px solid #FFFFFF' }}>
+                <div className="h-full transition-[width] duration-200" style={{ width: `${pct}%`, background: '#D92323' }} />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {onSimple && (

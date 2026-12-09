@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { RansomText } from './RansomText';
 import { MenuHighlight } from './MenuHighlight';
 import { dialGesture } from './dialGesture';
+import { playNavSound } from '@/components/Audio/sound';
 
 export type MenuItem = {
   id: string;
@@ -40,6 +41,8 @@ const DRAG_SLOP = 4;
 
 export function RadialMenu({ items, initialIndex = 0, onSelect, onClose }: RadialMenuProps) {
   const [active, setActive] = useState(initialIndex);
+  // Mirrors `active` so moves can act on the current index outside a state updater
+  const activeRef = useRef(initialIndex);
   const reduce = useReducedMotion();
   const navRef = useRef<HTMLElement>(null);
   // Touch screens have no arrow keys, so the hint says to turn the dial instead
@@ -47,17 +50,22 @@ export function RadialMenu({ items, initialIndex = 0, onSelect, onClose }: Radia
     () => typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches,
   );
 
-  const move = useCallback(
-    (delta: number) => {
-      setActive((prev) => {
-        const next = Math.min(items.length - 1, Math.max(0, prev + delta));
-        if (next !== prev && items[next]) {
-          onSelect?.(items[next].id);
-        }
-        return next;
-      });
+  const goTo = useCallback(
+    (next: number) => {
+      if (next === activeRef.current || !items[next]) return;
+      activeRef.current = next;
+      setActive(next);
+      playNavSound();
+      onSelect?.(items[next].id);
     },
     [items, onSelect],
+  );
+
+  const move = useCallback(
+    (delta: number) => {
+      goTo(Math.min(items.length - 1, Math.max(0, activeRef.current + delta)));
+    },
+    [items.length, goTo],
   );
 
   useEffect(() => {
@@ -340,10 +348,7 @@ export function RadialMenu({ items, initialIndex = 0, onSelect, onClose }: Radia
                 role="menuitem"
                 aria-current={isActive ? 'page' : undefined}
                 tabIndex={distance > 3 ? -1 : 0}
-                onClick={() => {
-                  setActive(i);
-                  onSelect?.(item.id);
-                }}
+                onClick={() => goTo(i)}
                 className="group pointer-events-auto absolute left-0 top-0 -translate-y-1/2 whitespace-nowrap px-1 text-[40px] outline-none cursor-pointer"
               >
                 <AnimatePresence>{isActive && <MenuHighlight key="hl" />}</AnimatePresence>

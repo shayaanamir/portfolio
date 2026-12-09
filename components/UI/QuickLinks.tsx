@@ -3,6 +3,7 @@
 import React from 'react';
 import { PORTFOLIO_DATA } from '@/app/data/portfolio';
 import { GithubLogo, LinkedinLogo } from '@/components/Billboards/icons';
+import { MuteButton } from '@/components/Audio/MuteButton';
 
 const { links } = PORTFOLIO_DATA;
 
@@ -55,6 +56,7 @@ export function QuickLinks({ onSimple }: { onSimple?: () => void }) {
           Resume
         </span>
       </a>
+      <MuteButton className={`${base} w-8`} style={{ transform: 'skewX(-12deg)' }} iconSize={15} />
       <a href={links.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" className={`${base} w-8`} style={{ transform: 'skewX(-12deg)' }}>
         <span style={{ display: 'inline-block', width: '16px', height: '16px', transform: 'skewX(12deg)' }}>
           <GithubLogo color="currentColor" />

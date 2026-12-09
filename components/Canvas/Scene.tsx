@@ -90,13 +90,17 @@ function CameraRig({
     activeSection,
     zones,
     onIntroComplete,
+    started,
 }: {
     activeSection: string;
     zones: ZonesConfig;
     onIntroComplete?: () => void;
+    started: boolean;
 }) {
     const { camera } = useThree();
     const hasInitialized = useRef(false);
+    const flyInScheduled = useRef(false);
+    const flownIn = useRef(false);
     const introNotifiedRef = useRef(false);
     const [introFinished, setIntroFinished] = useState(false);
 
@@ -185,17 +189,6 @@ function CameraRig({
                 tween.current.toLook.copy(zones.start.camLookAt);
 
                 hasInitialized.current = true;
-
-                // After delay, fly in to home
-                setTimeout(() => {
-                    console.log("🎬 Time complete. Moving Home & Unlocking.");
-                    if (zones.home) {
-                        startTween(zones.home.camPos, zones.home.camLookAt, true, 'home');
-                    } else {
-                        notifyIntroComplete();
-                    }
-                    setIntroFinished(true);
-                }, 1000);
             }
             // Priority 2: Fallback to Home position (no animation)
             else if (zones.home) {
@@ -215,6 +208,29 @@ function CameraRig({
             }
         }
     }, [camera, zones]);
+
+    // The fly-in waits at the start position until the visitor has entered
+    useEffect(() => {
+        if (!started || !zones.start || !hasInitialized.current || flyInScheduled.current) return;
+        flyInScheduled.current = true;
+        // A short hold while the loading screen fades, then fly in to home
+        const timer = setTimeout(() => {
+            // Stays set, so the cleanup below never lets the fly-in run twice
+            flyInScheduled.current = true;
+            flownIn.current = true;
+            console.log("🎬 Time complete. Moving Home & Unlocking.");
+            if (zones.home) {
+                startTween(zones.home.camPos, zones.home.camLookAt, true, 'home');
+            } else {
+                notifyIntroComplete();
+            }
+            setIntroFinished(true);
+        }, 1000);
+        return () => {
+            clearTimeout(timer);
+            if (!flownIn.current) flyInScheduled.current = false;
+        };
+    }, [started, zones]);
 
     useFrame((state, delta) => {
         const t = tween.current;
@@ -533,10 +549,13 @@ export default function Scene({
     onIntroComplete,
     onLoaded,
     paused = false,
+    started = true,
 }: {
     activeSection: string;
     onIntroComplete?: () => void;
     onLoaded?: () => void;
+    /** Hold the camera at the start until this turns true, then fly in. */
+    started?: boolean;
     /** Stop rendering, e.g. while a full-screen overlay covers the scene. */
     paused?: boolean;
 }) {
@@ -556,7 +575,7 @@ export default function Scene({
                 <pointLight position={[10, 10, 10]} />
                 <pointLight position={[-10, -10, -5]} intensity={0.5} color="blue" />
 
-                <CameraRig activeSection={activeSection} zones={zones} onIntroComplete={onIntroComplete} />
+                <CameraRig activeSection={activeSection} zones={zones} onIntroComplete={onIntroComplete} started={started} />
 
                 <SceneModel onZonesExtracted={handleZonesExtracted} activeSection={activeSection} onLoaded={onLoaded} />
                 <StarrySky />

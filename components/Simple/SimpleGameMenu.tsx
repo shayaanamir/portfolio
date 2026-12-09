@@ -11,6 +11,8 @@ import { DesktopAbout, DesktopProjects, DesktopExperience, DesktopContact } from
 import { GlitchName } from './NameBlock';
 import { RansomText } from '@/components/UI/RansomText';
 import { MenuHighlight } from '@/components/UI/MenuHighlight';
+import { MuteButton } from '@/components/Audio/MuteButton';
+import { playNavSound } from '@/components/Audio/sound';
 
 const { name, title, location, about, links } = PORTFOLIO_DATA;
 
@@ -70,6 +72,7 @@ export function SimpleGameMenu({ onExit }: { onExit: () => void }) {
 
   const select = useCallback((id: string) => {
     if (id === section) return;
+    playNavSound();
     const to = ITEMS.findIndex((item) => item.id === id);
     setDirection(to > index ? 1 : -1);
     setSection(id);
@@ -377,6 +380,11 @@ function TopBar({ onExit, onHome }: { onExit: () => void; onHome: () => void }) 
         <ChromeLink href={links.resume} label="Resume">Resume</ChromeLink>
         <ChromeLink href={links.github} label="GitHub" icon><GithubLogo color="currentColor" /></ChromeLink>
         <ChromeLink href={links.linkedin} label="LinkedIn" icon><LinkedinLogo color="currentColor" /></ChromeLink>
+        <MuteButton
+          className="inline-flex h-9 w-9 items-center justify-center text-white outline-none transition-colors hover:bg-white hover:text-black focus-visible:bg-white focus-visible:text-black"
+          style={{ transform: 'skewX(-12deg)', border: '2px solid #FFFFFF', background: '#0D0D0D' }}
+          iconSize={17}
+        />
         <button
           type="button"
           onClick={onExit}
