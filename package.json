@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "screenshots": "node scripts/fetch-readme-screenshots.mjs",
+    "predev": "npm run screenshots",
     "dev": "next dev",
+    "prebuild": "npm run screenshots",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"

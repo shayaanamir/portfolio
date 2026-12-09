@@ -144,9 +144,9 @@ function Gallery({ screenshots, title }: { screenshots: Screenshot[]; title: str
 
       {/* Thumbnails */}
       {count > 1 && (
-        <ul style={{ display: 'flex', gap: '10px', listStyle: 'none', margin: 0, padding: 0, height: '78px', flexShrink: 0 }}>
+        <ul style={{ display: 'flex', gap: '10px', listStyle: 'none', margin: 0, padding: 0, height: '78px', flexShrink: 0, overflowX: 'auto', scrollbarWidth: 'thin' }}>
           {screenshots.map((shot, i) => (
-            <li key={shot.src} style={{ height: '100%', aspectRatio: '16 / 10' }}>
+            <li key={shot.src} style={{ height: '100%', aspectRatio: '16 / 10', flexShrink: 0 }}>
               <button
                 type="button"
                 aria-label={`Show screenshot ${i + 1}`}
@@ -248,7 +248,8 @@ export function ProjectModal({ project, number, onClose }: { project: Project; n
         {/* Body */}
         <div style={{
           position: 'relative', flex: 1, minHeight: 0,
-          display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '30px',
+          // minmax(0, …): a long thumbnail strip must scroll, not widen the gallery column past the dialog.
+          display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)', gap: '30px',
           padding: '24px 26px 26px',
         }}>
           <div style={halftone('rgba(123,123,123,0.3)')} aria-hidden="true" />

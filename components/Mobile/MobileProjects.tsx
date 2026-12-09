@@ -5,6 +5,7 @@ import { SkewBadge } from '../p5/SkewBadge';
 import { CallingCardButton } from '../p5/CallingCardButton';
 import { GithubLogo } from '../Billboards/icons';
 import { PORTFOLIO_DATA, formatPeriod, type Project } from '@/app/data/portfolio';
+import { fitTallScreenshot } from '../Billboards/fitScreenshot';
 import { ARCHIVO, BARLOW, MONO, bullet, card, cardHeader, chip, halftone, tag } from './mobileStyles';
 
 const { projects, links } = PORTFOLIO_DATA;
@@ -40,7 +41,7 @@ function Screenshots({ project }: { project: Project }) {
           <li key={shot.src} className="shrink-0 snap-start" style={{ width: project.screenshots.length > 1 ? '86%' : '100%' }}>
             <a href={shot.src} target="_blank" rel="noopener noreferrer" aria-label={`Open screenshot ${i + 1} full size: ${shot.alt}`} className="relative block" style={{ aspectRatio: '16 / 10', border: '3px solid #FFFFFF', background: '#0D0D0D' }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- remote screenshots, no next/image config for these hosts */}
-              <img src={shot.src} alt={shot.alt} loading="lazy" className="absolute inset-0 h-full w-full" style={{ objectFit: 'cover', objectPosition: 'top' }} />
+              <img src={shot.src} alt={shot.alt} loading="lazy" onLoad={fitTallScreenshot} className="absolute inset-0 h-full w-full" style={{ objectFit: 'cover', objectPosition: 'top' }} />
               <span style={{ position: 'absolute', top: '6px', left: '6px', fontFamily: MONO, fontSize: '10px', fontWeight: 700, letterSpacing: '0.16em', color: '#FFFFFF', background: '#D92323', padding: '2px 6px' }}>
                 {String(i + 1).padStart(2, '0')} / {String(project.screenshots.length).padStart(2, '0')}
               </span>

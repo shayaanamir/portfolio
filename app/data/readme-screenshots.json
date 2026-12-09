@@ -1,0 +1,94 @@
+{
+    "repolens": [
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/repo-lens/HEAD/docs/dashboard.png",
+            "alt": "Dashboard"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/repo-lens/HEAD/docs/graph.png",
+            "alt": "Dependency graph"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/repo-lens/HEAD/docs/chat.png",
+            "alt": "Chat with citations"
+        }
+    ],
+    "hobify": [
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/hobify/HEAD/screenshots/home.png",
+            "alt": "Home"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/hobify/HEAD/screenshots/hobby-detail.png",
+            "alt": "Hobby Detail"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/hobify/HEAD/screenshots/log-session.png",
+            "alt": "Log Session"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/hobify/HEAD/screenshots/goals.png",
+            "alt": "Goals"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/hobify/HEAD/screenshots/calendar.png",
+            "alt": "Calendar"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/hobify/HEAD/screenshots/collection.png",
+            "alt": "Collection"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/hobify/HEAD/screenshots/social-feed.png",
+            "alt": "Social Feed"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/hobify/HEAD/screenshots/profile.png",
+            "alt": "Profile"
+        }
+    ],
+    "altinvest": [
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/AltInvest/HEAD/docs/screenshots/dashboard.png",
+            "alt": "AltInvest dashboard"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/AltInvest/HEAD/docs/screenshots/discover.png",
+            "alt": "Discover page"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/AltInvest/HEAD/docs/screenshots/asset-btc.png",
+            "alt": "Bitcoin asset page"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/AltInvest/HEAD/docs/screenshots/nft-collection.png",
+            "alt": "Pudgy Penguins NFT collection page"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/AltInvest/HEAD/docs/screenshots/sentiment.png",
+            "alt": "Sentiment Hub"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/AltInvest/HEAD/docs/screenshots/portfolio.png",
+            "alt": "Portfolio page"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/AltInvest/HEAD/docs/screenshots/compare.png",
+            "alt": "Compare page with BTC, ETH and SOL"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/AltInvest/HEAD/docs/screenshots/alerts.png",
+            "alt": "Alerts page"
+        },
+        {
+            "src": "https://raw.githubusercontent.com/shayaanamir/AltInvest/HEAD/docs/screenshots/landing.png",
+            "alt": "Landing page"
+        }
+    ],
+    "flood-alert-system": [
+        {
+            "src": "https://github.com/user-attachments/assets/4ac4ea83-e7cd-4a0e-b4e8-4dca4c483b32",
+            "alt": "flood-alert-system screenshot 1"
+        }
+    ]
+}

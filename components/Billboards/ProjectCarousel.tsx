@@ -6,6 +6,7 @@ import { CallingCardButton } from '../p5/CallingCardButton';
 import { Bullet, TiltCard, rustStrip, techTag, titleChip } from '../p5/cardParts';
 import { GithubLogo } from './icons';
 import { ScreenshotLightbox } from './ScreenshotLightbox';
+import { fitTallScreenshot } from './fitScreenshot';
 import { ARCHIVO, BARLOW, MONO, halftone } from '../Mobile/mobileStyles';
 import { PORTFOLIO_DATA, formatPeriod, type Project } from '@/app/data/portfolio';
 
@@ -329,7 +330,7 @@ function ProjectMedia({ project, s }: { project: Project; s: number }) {
         style={{ aspectRatio: '16 / 10', border: frame, background: '#0D0D0D', cursor: 'zoom-in', padding: 0, overflow: 'hidden' }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- remote screenshots, no next/image config for these hosts */}
-        <img src={shots[shown].src} alt={shots[shown].alt} loading="lazy" className="absolute inset-0 h-full w-full" style={{ objectFit: 'cover', objectPosition: 'top' }} />
+        <img key={shots[shown].src} src={shots[shown].src} alt={shots[shown].alt} loading="lazy" onLoad={fitTallScreenshot} className="absolute inset-0 h-full w-full" style={{ objectFit: 'cover', objectPosition: 'top' }} />
         <span style={{ position: 'absolute', top: `${8 * s}px`, left: `${8 * s}px`, fontFamily: MONO, fontSize: `${11 * s}px`, fontWeight: 700, letterSpacing: '0.16em', color: '#FFFFFF', background: '#D92323', padding: `${2 * s}px ${7 * s}px` }}>
           {String(shown + 1).padStart(2, '0')} / {String(shots.length).padStart(2, '0')}
         </span>

@@ -2,6 +2,7 @@
  * Single source of truth for the portfolio's content.
  * Every billboard (Home, About, Projects, Experience, Contact) and the calling card read from here.
  */
+import readmeScreenshots from './readme-screenshots.json';
 
 /** A run of text in the About bio. Plain strings render as-is; highlights render as a filled chip. */
 export type BioSegment = string | { highlight: string; tone: 'ink' | 'crimson' };
@@ -40,7 +41,11 @@ export interface Project {
     brief: string;
     /** Bullet points shown in the project's modal. */
     details: string[];
-    /** Shown in the modal's gallery. Leave empty for a placeholder frame. */
+    /**
+     * Shown in the project's gallery. Leave this out to use the screenshots in the GitHub README
+     * of `link`, which scripts/fetch-readme-screenshots.mjs collects on `npm run dev` and `npm run build`.
+     * List them here only to override the README; with neither, the gallery shows a placeholder frame.
+     */
     screenshots: Screenshot[];
     tech: string[];
     year: string;
@@ -97,7 +102,14 @@ const links = {
     resume: '/Shayaan_Amir_Resume.pdf',
 };
 
-export const PORTFOLIO_DATA: PortfolioData = {
+/** What portfolio.ts lists: a project's screenshots may be left to its README. */
+type PortfolioSource = Omit<PortfolioData, 'projects'> & {
+    projects: (Omit<Project, 'screenshots'> & { screenshots?: Screenshot[] })[];
+};
+
+const fromReadme: Record<string, Screenshot[] | undefined> = readmeScreenshots;
+
+const SOURCE: PortfolioSource = {
     name: { first: 'Shayaan', last: 'Amir' },
     greeting: "Hello, I'm",
     title: 'Software Developer',
@@ -151,11 +163,6 @@ export const PORTFOLIO_DATA: PortfolioData = {
                 'Background indexing pipeline with ordered jobs for cloning, parsing, embedding, and summarization, with retry and recovery.',
                 'PostgreSQL and Qdrant store repository metadata, parsed code, and vector embeddings, powering semantic code search and retrieval-grounded AI chat with file and line citations.',
             ],
-            screenshots: [
-                { src: 'https://raw.githubusercontent.com/shayaanamir/repo-lens/main/docs/dashboard.png', alt: 'RepoLens dashboard' },
-                { src: 'https://raw.githubusercontent.com/shayaanamir/repo-lens/main/docs/graph.png', alt: 'RepoLens file dependency graph' },
-                { src: 'https://raw.githubusercontent.com/shayaanamir/repo-lens/main/docs/chat.png', alt: 'RepoLens AI chat with file and line citations' },
-            ],
             tech: ['Next.js', 'FastAPI', 'Qdrant', 'PostgreSQL'],
             year: '2026',
             start: 'Aug 2026',
@@ -173,7 +180,6 @@ export const PORTFOLIO_DATA: PortfolioData = {
                 'Firebase Authentication and Firestore for user accounts and real-time cloud data sync.',
                 'Community features that connect people with shared hobbies, with UI flows built around habit-building.',
             ],
-            screenshots: [],
             tech: ['React Native', 'Firebase', 'Firestore'],
             year: '2026',
             start: 'Apr 2026',
@@ -185,14 +191,14 @@ export const PORTFOLIO_DATA: PortfolioData = {
             title: 'Alt',
             titleAccent: 'Invest',
             subtitle: 'Alternative Investment Analytics',
-            brief: 'A FastAPI backend and MongoDB data model for tracking alternative investments, starting with Bitcoin and Ethereum and built to add more asset classes.',
+            brief: 'An analytics platform for crypto and blue-chip NFTs that combines prices, news sentiment, and risk into one score per asset, alongside portfolios, watchlists, and alerts.',
             details: [
-                'FastAPI backend for tracking alternative investments, currently supporting Bitcoin and Ethereum, with a schema designed to add more asset classes easily.',
-                'MongoDB data model for investment and user interaction data, structured for efficient queries as the asset catalog grows.',
-                'RESTful endpoints for investment data management, built to support a planned frontend client.',
+                'Combines ML predictions, news sentiment, and risk into one 0–100 score per asset, the Alternative Asset Index, with BUY, HOLD, and SELL bands.',
+                'Sentiment engine that scores news headlines with VADER and FinBERT and blends them with market signals from CoinGecko and Binance.',
+                'ML service that only serves a model if it beat a simple baseline on held-out data; a LightGBM model values NFT items with a 2.9% median error, against 3.5% for the floor-price baseline.',
+                'React app with portfolio tracking, watchlists, and price, score, sentiment, and risk alerts, backed by FastAPI services, MongoDB, and scheduled background jobs, all run with Docker Compose.',
             ],
-            screenshots: [],
-            tech: ['FastAPI', 'MongoDB', 'REST APIs'],
+            tech: ['React', 'FastAPI', 'MongoDB', 'LightGBM', 'FinBERT'],
             year: '2026',
             start: 'Jan 2026',
             link: 'https://github.com/shayaanamir/AltInvest',
@@ -209,7 +215,6 @@ export const PORTFOLIO_DATA: PortfolioData = {
                 'Finds shelters within 10 km using geolocation, shown on a Leaflet map and in a list with Available, Pet-friendly, and Accessible filters.',
                 'Community damage reports and alert monitoring through an Express and MongoDB REST API.',
             ],
-            screenshots: [],
             tech: ['React', 'Express', 'MongoDB', 'Leaflet'],
             year: '2025',
             start: 'Aug 2025',
@@ -251,6 +256,11 @@ export const PORTFOLIO_DATA: PortfolioData = {
     ],
 
     links,
+};
+
+export const PORTFOLIO_DATA: PortfolioData = {
+    ...SOURCE,
+    projects: SOURCE.projects.map((p) => ({ ...p, screenshots: p.screenshots ?? fromReadme[p.id] ?? [] })),
 };
 
 /** "MAY 2025 — SEPT 2025", or "JAN 2026 — PRESENT" when there is no end. */
