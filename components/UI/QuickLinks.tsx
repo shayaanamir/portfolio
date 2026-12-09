@@ -3,7 +3,7 @@
 import React from 'react';
 import { PORTFOLIO_DATA } from '@/app/data/portfolio';
 import { GithubLogo, LinkedinLogo } from '@/components/Billboards/icons';
-import { MuteButton } from '@/components/Audio/MuteButton';
+import { AudioButtons } from '@/components/Audio/AudioButtons';
 
 const { links } = PORTFOLIO_DATA;
 
@@ -43,7 +43,7 @@ export function QuickLinks({ onSimple }: { onSimple?: () => void }) {
           </span>
         </button>
       )}
-      <MuteButton className={`${base} w-8`} style={{ transform: 'skewX(-12deg)' }} iconSize={15} />
+      <AudioButtons className={`${base} w-8`} style={{ transform: 'skewX(-12deg)' }} iconSize={15} />
     </nav>
     <nav
       data-ui

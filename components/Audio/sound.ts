@@ -9,7 +9,8 @@ const NAV_SRC = '/audio/menu-move.wav';
 const MUSIC_SRC = '/audio/royal-days.mp3';
 const NAV_VOLUME = 0.2;
 const MUSIC_VOLUME = 0.07;
-const MUTE_KEY = 'portfolio-music-muted';
+const MUSIC_KEY = 'portfolio-music';
+const SOUND_KEY = 'portfolio-sound';
 
 /* ── Navigation blip ───────────────────────────────────────────────────── */
 
@@ -41,9 +42,9 @@ export function preloadNavSound() {
   void loadNav();
 }
 
-/** Play the menu-navigation sound. */
+/** Play the menu-navigation sound (unless sound effects are switched off). */
 export function playNavSound() {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isSoundOn()) return;
   void loadNav().then(() => {
     if (!ctx || !navBuffer) return;
     if (ctx.state === 'suspended') void ctx.resume();
@@ -56,22 +57,63 @@ export function playNavSound() {
   });
 }
 
+/* ── Settings: music (off by default) and sound effects (on by default) ── */
+
+const settings: Record<string, boolean | null> = { [MUSIC_KEY]: null, [SOUND_KEY]: null };
+const listeners = new Set<() => void>();
+
+function readSetting(key: string, fallback: boolean): boolean {
+  const cached = settings[key];
+  if (cached !== null && cached !== undefined) return cached;
+  let value = fallback;
+  try {
+    const stored = window.localStorage.getItem(key);
+    if (stored === 'on') value = true;
+    else if (stored === 'off') value = false;
+  } catch {
+    // Storage blocked: use the default
+  }
+  settings[key] = value;
+  return value;
+}
+
+function writeSetting(key: string, value: boolean) {
+  settings[key] = value;
+  try {
+    window.localStorage.setItem(key, value ? 'on' : 'off');
+  } catch {
+    // Private mode etc.: the choice just lasts for this visit
+  }
+  listeners.forEach((fn) => fn());
+}
+
+export function isMusicOn(): boolean {
+  if (typeof window === 'undefined') return false;
+  return readSetting(MUSIC_KEY, false);
+}
+
+export function isSoundOn(): boolean {
+  if (typeof window === 'undefined') return true;
+  return readSetting(SOUND_KEY, true);
+}
+
+export function subscribeAudioSettings(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+export function setSoundOn(next: boolean) {
+  writeSetting(SOUND_KEY, next);
+  // A blip on switching it on, so the visitor hears what they enabled
+  if (next) playNavSound();
+}
+
 /* ── Background music ──────────────────────────────────────────────────── */
 
 let music: HTMLAudioElement | null = null;
-let wanted = false; // startMusic has been called
-let muted: boolean | null = null;
-const listeners = new Set<() => void>();
-
-function readMuted(): boolean {
-  if (muted !== null) return muted;
-  try {
-    muted = window.localStorage.getItem(MUTE_KEY) === '1';
-  } catch {
-    muted = false;
-  }
-  return muted;
-}
+let wanted = false; // startMusic has been called: the music should be playing if it's on
 
 function getMusic(): HTMLAudioElement {
   if (!music) {
@@ -96,7 +138,7 @@ function playWhenAllowed() {
       window.removeEventListener('pointerdown', retry, true);
       window.removeEventListener('keydown', retry, true);
       window.removeEventListener('touchend', retry, true);
-      if (wanted && !readMuted()) void el.play().catch(() => { });
+      if (wanted && isMusicOn()) void el.play().catch(() => { });
     };
     window.addEventListener('pointerdown', retry, true);
     window.addEventListener('keydown', retry, true);
@@ -131,11 +173,11 @@ export function unlockAudio() {
     });
 }
 
-/** Start the background music loop (unless muted). Safe to call more than once. */
+/** The music should now be playing (if it's switched on). Safe to call more than once. */
 export function startMusic() {
   if (typeof window === 'undefined') return;
   wanted = true;
-  if (readMuted()) return;
+  if (!isMusicOn()) return;
   const el = getMusic();
   unlocking = false;
   el.muted = false;
@@ -143,26 +185,9 @@ export function startMusic() {
   playWhenAllowed();
 }
 
-export function isMusicMuted(): boolean {
-  if (typeof window === 'undefined') return false;
-  return readMuted();
-}
-
-export function setMusicMuted(next: boolean) {
-  muted = next;
-  try {
-    window.localStorage.setItem(MUTE_KEY, next ? '1' : '0');
-  } catch {
-    // Private mode etc.: the choice just lasts for this visit
-  }
-  if (next) music?.pause();
-  else if (wanted) playWhenAllowed();
-  listeners.forEach((fn) => fn());
-}
-
-export function subscribeMusicMuted(fn: () => void) {
-  listeners.add(fn);
-  return () => {
-    listeners.delete(fn);
-  };
+export function setMusicOn(next: boolean) {
+  writeSetting(MUSIC_KEY, next);
+  if (!next) music?.pause();
+  // Before startMusic (e.g. on the loading screen) this just records the choice
+  else if (wanted) startMusic();
 }

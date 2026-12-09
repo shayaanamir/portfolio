@@ -11,7 +11,7 @@ import { DesktopAbout, DesktopProjects, DesktopExperience, DesktopContact } from
 import { GlitchName } from './NameBlock';
 import { RansomText } from '@/components/UI/RansomText';
 import { MenuHighlight } from '@/components/UI/MenuHighlight';
-import { MuteButton } from '@/components/Audio/MuteButton';
+import { AudioButtons } from '@/components/Audio/AudioButtons';
 import { playNavSound } from '@/components/Audio/sound';
 
 const { name, title, location, about, links } = PORTFOLIO_DATA;
@@ -149,7 +149,7 @@ export function SimpleGameMenu({ onExit }: { onExit: () => void }) {
         <Menu section={section} onSelect={select} reduce={reduce} stageRef={stageRef} />
 
         {/* The stage: the chosen screen, cut in and out on a slant */}
-        <main ref={stageRef} className="relative min-h-0 overflow-hidden" style={{ gridColumn: 2, gridRow: '2 / 4', padding: '8px clamp(28px, 3vw, 56px) 22px clamp(90px, 7vw, 120px)' }}>
+        <main ref={stageRef} className="relative min-h-0 overflow-hidden" style={{ gridColumn: 2, gridRow: 2, padding: '8px clamp(28px, 3vw, 56px) 8px clamp(90px, 7vw, 120px)' }}>
           <AnimatePresence mode="wait" initial={false} custom={direction}>
             <motion.div
               key={section}
@@ -166,6 +166,7 @@ export function SimpleGameMenu({ onExit }: { onExit: () => void }) {
         </main>
 
         <HintBar section={section} />
+        <LinkBar />
       </div>
 
       {/* Transition wipe: red, black and white slashes tear across the whole screen */}
@@ -377,10 +378,7 @@ function TopBar({ onExit, onHome }: { onExit: () => void; onHome: () => void }) 
       </button>
 
       <div className="flex items-center gap-2">
-        <ChromeLink href={links.resume} label="Resume">Resume</ChromeLink>
-        <ChromeLink href={links.github} label="GitHub" icon><GithubLogo color="currentColor" /></ChromeLink>
-        <ChromeLink href={links.linkedin} label="LinkedIn" icon><LinkedinLogo color="currentColor" /></ChromeLink>
-        <MuteButton
+        <AudioButtons
           className="inline-flex h-9 w-9 items-center justify-center text-white outline-none transition-colors hover:bg-white hover:text-black focus-visible:bg-white focus-visible:text-black"
           style={{ transform: 'skewX(-12deg)', border: '2px solid #FFFFFF', background: '#0D0D0D' }}
           iconSize={17}
@@ -427,6 +425,17 @@ function Key({ children }: { children: React.ReactNode }) {
     }}>
       {children}
     </kbd>
+  );
+}
+
+/** Resume and profile links at the bottom right, on the same row as the control hints. */
+function LinkBar() {
+  return (
+    <nav aria-label="Links" className="relative z-20 flex items-center justify-end gap-2" style={{ gridColumn: 2, gridRow: 3, padding: '10px clamp(24px, 2.6vw, 44px) 18px 12px' }}>
+      <ChromeLink href={links.resume} label="Resume">Resume</ChromeLink>
+      <ChromeLink href={links.github} label="GitHub" icon><GithubLogo color="currentColor" /></ChromeLink>
+      <ChromeLink href={links.linkedin} label="LinkedIn" icon><LinkedinLogo color="currentColor" /></ChromeLink>
+    </nav>
   );
 }
 

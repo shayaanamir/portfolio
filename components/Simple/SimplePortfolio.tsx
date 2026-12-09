@@ -16,7 +16,7 @@ import { GlitchName } from './NameBlock';
 import { menuItems } from '@/data/menuItems';
 import { PORTFOLIO_DATA } from '@/app/data/portfolio';
 import '@/components/Billboards/billboard_glitch.css';
-import { MuteButton } from '@/components/Audio/MuteButton';
+import { AudioButtons } from '@/components/Audio/AudioButtons';
 import { playNavSound, preloadNavSound, startMusic } from '@/components/Audio/sound';
 
 const { name, title, location, about, links } = PORTFOLIO_DATA;
@@ -175,7 +175,7 @@ function SimpleNav({ active, onJump, onExit }: { active: string | null; onJump: 
               Resume
             </span>
           </a>
-          <MuteButton
+          <AudioButtons
             className="inline-flex h-8 w-8 items-center justify-center text-white outline-none transition-colors hover:bg-white hover:text-black focus-visible:bg-white focus-visible:text-black"
             style={{ transform: 'skewX(-12deg)', border: '2px solid #FFFFFF' }}
             iconSize={15}

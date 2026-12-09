@@ -203,6 +203,8 @@ function CityPortfolio({ onSimple }: { onSimple: () => void }) {
       // Any key opens the menu once the scene has loaded; this also skips the rest of the intro fly-in
       if (!loaded) return;
       if (IGNORED_KEYS.includes(e.key)) return;
+      // Keys pressed on an overlay control (e.g. Enter on the music toggle) belong to that control
+      if ((e.target as Element | null)?.closest?.('[data-ui]')) return;
       e.preventDefault();
       // The first key press only enters the city and starts the fly-in
       if (!entered) handleEnter();

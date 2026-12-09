@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Volume2 } from 'lucide-react';
+import { MusicIcon, SoundIcon, useMusicOn, useSoundOn } from '@/components/Audio/AudioButtons';
+import { setMusicOn, setSoundOn } from '@/components/Audio/sound';
 import { useProgress } from '@react-three/drei';
 import { PORTFOLIO_DATA } from '@/app/data/portfolio';
 
@@ -14,6 +15,37 @@ const { name, title, location, about } = PORTFOLIO_DATA;
  * visitor to enter: that click is what lets the browser play the music after the fly-in.
  * The click / key itself is handled by the page's window listeners.
  */
+/** What's on and off before entering, each one a toggle. data-ui keeps these clicks from entering the city. */
+function AudioStatus() {
+  const music = useMusicOn();
+  const sound = useSoundOn();
+  return (
+    <div data-ui className="pointer-events-auto mt-1 flex flex-wrap items-center gap-2">
+      <AudioToggle label="Music" on={music} onToggle={() => setMusicOn(!music)} icon={<MusicIcon on={music} size={14} />} />
+      <AudioToggle label="Sound" on={sound} onToggle={() => setSoundOn(!sound)} icon={<SoundIcon on={sound} size={14} />} />
+    </div>
+  );
+}
+
+function AudioToggle({ label, on, onToggle, icon }: { label: string; on: boolean; onToggle: () => void; icon: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={on}
+      title={`Turn ${label.toLowerCase()} ${on ? 'off' : 'on'}`}
+      className="inline-flex h-8 items-center px-3 outline-none transition-colors hover:border-white focus-visible:border-white"
+      style={{ transform: 'skewX(-12deg)', border: `2px solid ${on ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.25)'}`, background: on ? 'rgba(217,35,35,0.25)' : 'transparent', color: on ? '#FFFFFF' : 'rgba(255,255,255,0.55)' }}
+    >
+      <span className="inline-flex items-center gap-2" style={{ transform: 'skewX(12deg)', fontFamily: "'Roboto Mono', monospace", fontSize: '12px', fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase' }}>
+        {icon}
+        {label}
+        <span style={{ color: on ? '#D92323' : 'inherit', minWidth: '3ch' }}>{on ? 'On' : 'Off'}</span>
+      </span>
+    </button>
+  );
+}
+
 export function LoadingScreen({ ready = false, onSimple }: { ready?: boolean; onSimple?: () => void }) {
   const reduce = useReducedMotion();
   const { progress } = useProgress();
@@ -67,10 +99,12 @@ export function LoadingScreen({ ready = false, onSimple }: { ready?: boolean; on
                   {touch ? 'Tap to enter' : 'Click to enter'} ▶
                 </span>
               </motion.button>
-              <span className="inline-flex items-center gap-2" style={{ fontFamily: "'Roboto Mono', monospace", fontSize: '12px', letterSpacing: '0.18em', color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase' }}>
-                <Volume2 size={14} strokeWidth={2.4} aria-hidden="true" />
-                {touch ? 'Sound on' : 'Or press any key · sound on'}
-              </span>
+              {!touch && (
+                <span style={{ fontFamily: "'Roboto Mono', monospace", fontSize: '12px', letterSpacing: '0.18em', color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase' }}>
+                  Or press any key
+                </span>
+              )}
+              <AudioStatus />
             </motion.div>
           ) : (
             <motion.div key="progress" exit={reduce ? undefined : { opacity: 0 }} transition={{ duration: 0.15 }}>
