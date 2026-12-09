@@ -113,8 +113,10 @@ export function BillboardContent({ sceneModel, activeSection }: BillboardContent
                 element.style.color = 'white';
                 // Components own their padding/fonts/layout
                 // No backdropFilter — breaks Firefox preserve-3d compositing
-                // No overflow:auto — Firefox CSS3D doesn't handle scroll inside preserve-3d
-                element.style.overflow = 'hidden';
+                // No overflow:auto — Firefox CSS3D doesn't handle scroll inside preserve-3d.
+                // No overflow:hidden (or clip) either: Chrome then never hit-tests this 3D-transformed
+                // element, so nothing on the billboard can be clicked. The layers below clip instead.
+                element.style.overflow = 'visible';
                 element.style.pointerEvents = 'auto';
                 element.style.boxSizing = 'border-box';
                 element.style.cursor = 'default';
