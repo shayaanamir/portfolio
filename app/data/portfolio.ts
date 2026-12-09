@@ -100,27 +100,27 @@ const links = {
 export const PORTFOLIO_DATA: PortfolioData = {
     name: { first: 'Shayaan', last: 'Amir' },
     greeting: "Hello, I'm",
-    title: 'Full Stack Developer',
+    title: 'Software Developer',
     location: 'Mumbai, India',
 
     about: {
-        headline: 'I build full-stack apps, from the API to the interface.',
+        headline: 'I build software that turns hard problems into simple tools.',
         bio: [
-            'Computer Engineering student at KJ Somaiya College of Engineering (CGPA 9.47), working across ',
-            { highlight: 'React / Next.js', tone: 'ink' },
-            ' frontends, ',
-            { highlight: 'FastAPI', tone: 'crimson' },
-            ' backends, and AI-powered code search with embeddings and retrieval-augmented generation.',
+            'Computer Engineering student at KJ Somaiya College of Engineering (CGPA 9.47), writing software in ',
+            { highlight: 'Python, Java & TypeScript', tone: 'ink' },
+            ': static code analysis, background processing pipelines, ',
+            { highlight: 'AI-powered search', tone: 'crimson' },
+            ' with embeddings and retrieval, and the services and apps that put them to use.',
         ],
     },
 
     skills: [
         { label: 'Languages', icon: '</>', items: ['Java', 'Python', 'C', 'JavaScript', 'TypeScript', 'SQL'] },
-        { label: 'Frontend', icon: '△', items: ['React.js', 'Next.js', 'React Flow', 'Tailwind CSS', 'shadcn/ui', 'Monaco Editor'] },
-        { label: 'Backend', icon: '⬡', items: ['FastAPI', 'Node.js', 'Express.js', 'REST APIs', 'SQLAlchemy (Async)', 'Pydantic'] },
-        { label: 'Databases & Search', icon: '◎', items: ['PostgreSQL', 'MongoDB', 'Qdrant', 'Vector Search', 'Semantic Search'] },
         { label: 'AI & Code Analysis', icon: '✦', items: ['Gemini API', 'Tree-sitter', 'Code Parsing', 'Embeddings', 'RAG'] },
-        { label: 'Tools', icon: '∿', items: ['Git', 'GitHub', 'Linux', 'Docker', 'Docker Compose', 'Maven', 'Postman', 'Selenium', 'Alembic'] },
+        { label: 'Data & Search', icon: '◎', items: ['PostgreSQL', 'MongoDB', 'Qdrant', 'Vector Search', 'Semantic Search'] },
+        { label: 'Services & APIs', icon: '⬡', items: ['FastAPI', 'Node.js', 'Express.js', 'REST APIs', 'SQLAlchemy (Async)', 'Pydantic'] },
+        { label: 'Apps & Interfaces', icon: '△', items: ['React.js', 'Next.js', 'React Native', 'React Flow', 'Tailwind CSS', 'Monaco Editor'] },
+        { label: 'Tools & Testing', icon: '∿', items: ['Git', 'GitHub', 'Linux', 'Docker', 'Docker Compose', 'Maven', 'Postman', 'Selenium', 'Alembic'] },
     ],
 
     experience: [
@@ -130,10 +130,10 @@ export const PORTFOLIO_DATA: PortfolioData = {
             start: 'May 2025',
             end: 'Sept 2025',
             points: [
-                'Built and maintained the admin dashboard frontend in React.js, with 10+ reusable components for user management, resource metrics, and company management',
-                'Designed UI flows for an upcoming API vulnerability scanner, turning product requirements into wireframes and working interfaces',
                 "Built a proof-of-concept converter that migrates Selenium automation scripts into Robonito's internal test case format",
-                'Worked with backend and QA teams to integrate frontend components with existing automation pipelines',
+                'Built and maintained the admin dashboard in React.js, with 10+ reusable components for user management, resource metrics, and company management',
+                'Designed flows for an upcoming API vulnerability scanner, turning product requirements into wireframes and working interfaces',
+                'Worked with backend and QA teams to integrate new components with existing test automation pipelines',
             ],
         },
     ],
@@ -146,7 +146,7 @@ export const PORTFOLIO_DATA: PortfolioData = {
             subtitle: 'AI GitHub Repo Analysis',
             brief: 'Analyzes public GitHub repos with a Tree-sitter parsing pipeline, dependency graphs, semantic search, and AI chat grounded in file and line citations.',
             details: [
-                'Full-stack platform built with Next.js, TypeScript, and FastAPI that analyzes public GitHub repositories, with code exploration, semantic search, and AI-assisted understanding.',
+                'Code analysis platform (Python, FastAPI, Next.js) that indexes public GitHub repositories for code exploration, semantic search, and AI-assisted understanding.',
                 'Tree-sitter static analysis pipeline that extracts code symbols, resolves imports, and builds file-level dependency graphs.',
                 'Background indexing pipeline with ordered jobs for cloning, parsing, embedding, and summarization, with retry and recovery.',
                 'PostgreSQL and Qdrant store repository metadata, parsed code, and vector embeddings, powering semantic code search and retrieval-grounded AI chat with file and line citations.',
@@ -204,7 +204,7 @@ export const PORTFOLIO_DATA: PortfolioData = {
             subtitle: 'Community Flood Response',
             brief: 'A MERN app with live weather and rainfall-based flood risk levels, nearby shelters on a map with filters, and community damage reports.',
             details: [
-                'Full-stack MERN app that helps communities monitor, prepare for, and respond to floods.',
+                'Community app (MongoDB, Express, React, Node.js) that helps people monitor, prepare for, and respond to floods.',
                 'Live temperature, rainfall, humidity, and wind data from the Open-Meteo API, with a flood risk dashboard that grades rainfall as Moderate, High, or Critical.',
                 'Finds shelters within 10 km using geolocation, shown on a Leaflet map and in a list with Available, Pet-friendly, and Accessible filters.',
                 'Community damage reports and alert monitoring through an Express and MongoDB REST API.',
