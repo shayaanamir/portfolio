@@ -201,6 +201,7 @@ const SOURCE: PortfolioSource = {
             tech: ['React', 'FastAPI', 'MongoDB', 'LightGBM', 'FinBERT'],
             year: '2026',
             start: 'Jan 2026',
+            end: 'Nov 2026',
             link: 'https://github.com/shayaanamir/AltInvest',
         },
         {
