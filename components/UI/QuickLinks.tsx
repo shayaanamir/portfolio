@@ -14,14 +14,16 @@ const base =
   'focus-visible:border-white focus-visible:bg-[#D92323] focus-visible:text-white outline-none';
 
 /**
- * Always-visible resume and profile links, so a visitor can get the essentials
+ * Always-visible controls: the mode switch and music toggle at the top right, and the
+ * resume and profile links at the bottom right, so a visitor can get the essentials
  * without going through the 3D scene. Marked data-ui so clicks here don't open the menu.
  */
 export function QuickLinks({ onSimple }: { onSimple?: () => void }) {
   return (
+    <>
     <nav
       data-ui
-      aria-label="Quick links"
+      aria-label="Site controls"
       className="pointer-events-auto absolute right-3 top-3 sm:right-5 sm:top-4 z-40 flex items-center gap-1.5"
     >
       {onSimple && (
@@ -41,6 +43,14 @@ export function QuickLinks({ onSimple }: { onSimple?: () => void }) {
           </span>
         </button>
       )}
+      <MuteButton className={`${base} w-8`} style={{ transform: 'skewX(-12deg)' }} iconSize={15} />
+    </nav>
+    <nav
+      data-ui
+      aria-label="Quick links"
+      // Top left on phones, where the dial takes the bottom of the screen; bottom right elsewhere
+      className="pointer-events-auto absolute left-3 top-3 md:left-auto md:top-auto md:bottom-4 md:right-5 z-40 flex items-center gap-1.5"
+    >
       <a
         href={links.resume}
         target="_blank"
@@ -56,7 +66,6 @@ export function QuickLinks({ onSimple }: { onSimple?: () => void }) {
           Resume
         </span>
       </a>
-      <MuteButton className={`${base} w-8`} style={{ transform: 'skewX(-12deg)' }} iconSize={15} />
       <a href={links.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" className={`${base} w-8`} style={{ transform: 'skewX(-12deg)' }}>
         <span style={{ display: 'inline-block', width: '16px', height: '16px', transform: 'skewX(12deg)' }}>
           <GithubLogo color="currentColor" />
@@ -68,5 +77,6 @@ export function QuickLinks({ onSimple }: { onSimple?: () => void }) {
         </span>
       </a>
     </nav>
+    </>
   );
 }

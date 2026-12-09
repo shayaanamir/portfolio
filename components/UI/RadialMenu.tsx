@@ -61,6 +61,10 @@ export function RadialMenu({ items, initialIndex = 0, onSelect, onClose }: Radia
   // Mirrors `active` so moves can act on the current index outside a state updater
   const activeRef = useRef(initialIndex);
   const reduce = useReducedMotion();
+  // Touch screens have no arrow keys, so the hint says to turn the dial instead
+  const [touch] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches,
+  );
   const navRef = useRef<HTMLElement>(null);
 
   const goTo = useCallback(
@@ -192,6 +196,26 @@ export function RadialMenu({ items, initialIndex = 0, onSelect, onClose }: Radia
   const handLength = DIAL_RADIUS - 70;
 
   return (
+    <>
+    {/* Controls hint: small and quiet, stacked in the top-left corner. Hidden on phones,
+        where the dial explains itself and the corner holds the quick links. */}
+    <motion.div
+      aria-hidden="true"
+      className="pointer-events-none absolute left-5 top-4 z-30 hidden md:flex flex-col items-start gap-1.5 select-none whitespace-nowrap uppercase"
+      style={{ padding: '6px 9px', background: 'rgba(11, 11, 11, 0.55)', color: 'rgba(255, 255, 255, 0.6)', fontFamily: "'Barlow Condensed', 'Archivo Black', sans-serif", fontWeight: 700, fontSize: 12, letterSpacing: '0.14em' }}
+      initial={reduce ? false : { opacity: 0, x: -8 }}
+      animate={{ opacity: 1, x: 0, transition: { duration: 0.25, delay: reduce ? 0 : 0.15 } }}
+      exit={reduce ? undefined : { opacity: 0, x: -8, transition: { duration: 0.15 } }}
+    >
+      {touch ? (
+        <span className="flex items-center gap-[0.5em]"><HintKey>↻</HintKey> Drag to turn</span>
+      ) : (
+        <>
+          <span className="flex items-center gap-[0.5em]"><HintKey>↑↓</HintKey> Switch</span>
+          <span className="flex items-center gap-[0.5em]"><HintKey>Esc</HintKey> Home</span>
+        </>
+      )}
+    </motion.div>
     <nav
       ref={navRef}
       data-ui
@@ -494,6 +518,19 @@ export function RadialMenu({ items, initialIndex = 0, onSelect, onClose }: Radia
         </motion.div>
       )}
     </nav>
+    </>
+  );
+}
+
+/** A small outlined keycap for the controls hint. */
+function HintKey({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd
+      className="inline-grid place-items-center"
+      style={{ minWidth: '1.5em', height: '1.35em', padding: '0 0.33em', border: '1px solid rgba(255, 255, 255, 0.45)', color: 'rgba(255, 255, 255, 0.8)', fontFamily: "'Archivo Black', Impact, sans-serif", fontSize: '0.75em', lineHeight: 1, letterSpacing: '0.04em' }}
+    >
+      {children}
+    </kbd>
   );
 }
 
