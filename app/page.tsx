@@ -105,6 +105,7 @@ function CityPortfolio({ onSimple }: { onSimple: () => void }) {
   }, []);
 
   const handleClose = useCallback(() => {
+    playNavSound();
     setMenuOpen(false);
     setActiveSection('home');
   }, []);
@@ -269,13 +270,10 @@ function CityPortfolio({ onSimple }: { onSimple: () => void }) {
       </AnimatePresence>
       <AnimatePresence mode="wait">
         {menuOpen && !sheetOpen ? (
+          // The radial menu draws its own clockwise open / close sweep
           <motion.div
             key="menu"
-            className="pointer-events-none absolute inset-0 origin-bottom-left"
-            initial={reduce ? false : { opacity: 0, rotate: -24 }}
-            animate={{ opacity: 1, rotate: 0 }}
-            exit={reduce ? undefined : { opacity: 0, rotate: -24 }}
-            transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
+            className="pointer-events-none absolute inset-0"
           >
             <RadialMenu
               items={menuItems}

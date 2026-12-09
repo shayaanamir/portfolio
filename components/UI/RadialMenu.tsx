@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, type TargetAndTransition, type Transition } from 'framer-motion';
 import { RansomText } from './RansomText';
 import { MenuHighlight } from './MenuHighlight';
 import { dialGesture } from './dialGesture';
@@ -33,6 +33,23 @@ const STEP = 20;
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const MINOR_TICKS = Array.from({ length: 120 }, (_, i) => i * 3);
 const PAD = 24;
+// Opening sweep, in conic degrees clockwise from 12 o'clock around the clock centre.
+// The visible quarter runs from 12 to 3 o'clock, so the sweep only needs to cover that.
+const SWEEP_START = -8;
+const SWEEP_END = 112;
+const SWEEP_PAD = 240;
+// The sweeping hand is a long minute hand, reaching nearly to the dial's rim
+const SWEEP_HAND = DIAL_RADIUS - 24;
+const SWEEP_MASK = `conic-gradient(from 0deg at ${CX + SWEEP_PAD}px ${CY + SWEEP_PAD}px, #000 0deg, #000 var(--sweep), transparent calc(var(--sweep) + 4deg))`;
+const SWEEP_IN: Transition = { duration: 0.4, ease: [0.23, 1, 0.32, 1] };
+const SWEEP_OUT: Transition = { duration: 0.26, ease: [0.55, 0, 0.75, 0] };
+/** Animation target for the mask's --sweep angle (a CSS variable, which framer-motion can tween). */
+const sweepTo = (deg: number, transition?: Transition) =>
+  ({ '--sweep': `${deg}deg`, transition }) as TargetAndTransition;
+// The close button fills the hub up to the inside edge of its red ring
+const CLOSE_R = HUB_RADIUS - 4;
+/** clip-path for a circle on the clock centre, in the close button's box (the hub's visible quarter). */
+const hubCircle = (r: number) => `circle(${r}px at ${CX}px ${CLOSE_R}px)`;
 // Degrees the finger must travel around the dial's centre to move one item.
 // A little under STEP, so the dial feels like it keeps up with the finger.
 const DRAG_STEP = 16;
@@ -45,10 +62,6 @@ export function RadialMenu({ items, initialIndex = 0, onSelect, onClose }: Radia
   const activeRef = useRef(initialIndex);
   const reduce = useReducedMotion();
   const navRef = useRef<HTMLElement>(null);
-  // Touch screens have no arrow keys, so the hint says to turn the dial instead
-  const [touch] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches,
-  );
 
   const goTo = useCallback(
     (next: number) => {
@@ -186,6 +199,26 @@ export function RadialMenu({ items, initialIndex = 0, onSelect, onClose }: Radia
       className="pointer-events-none absolute bottom-0 left-0 origin-bottom-left scale-[0.62] sm:scale-[0.8] lg:scale-100 z-30"
       style={{ width: SIZE, height: SIZE }}
     >
+      {/* Opening forms the clock clockwise: a conic mask on the clock centre sweeps from
+          12 o'clock round to 3 (the visible quarter), with a bright hand riding its edge.
+          Closing runs it backwards. The mask box is padded so labels poking out of the
+          nav aren't cut off. */}
+      <motion.div
+        className="absolute"
+        style={{
+          left: -SWEEP_PAD,
+          top: -SWEEP_PAD,
+          width: SIZE + SWEEP_PAD * 2,
+          height: SIZE + SWEEP_PAD * 2,
+          ['--sweep' as string]: `${SWEEP_END}deg`,
+          maskImage: SWEEP_MASK,
+          WebkitMaskImage: SWEEP_MASK,
+        }}
+        initial={reduce ? false : sweepTo(SWEEP_START)}
+        animate={sweepTo(SWEEP_END, SWEEP_IN)}
+        exit={reduce ? undefined : sweepTo(SWEEP_START, SWEEP_OUT)}
+      >
+      <div className="absolute" style={{ left: SWEEP_PAD, top: SWEEP_PAD, width: SIZE, height: SIZE }}>
       {/* Static dial body */}
       <svg
         aria-hidden="true"
@@ -366,23 +399,100 @@ export function RadialMenu({ items, initialIndex = 0, onSelect, onClose }: Radia
         })}
       </ul>
 
-      {/* Controls hint on the hub */}
-      <div
-        aria-hidden="true"
-        className="absolute bottom-7 left-7 flex flex-col gap-1.5 text-[11px] uppercase tracking-wider text-white select-none"
-        style={{ fontFamily: "'Barlow Condensed', 'Archivo Black', sans-serif" }}
+      {/* Close button filling the hub, in the selection highlight's colours: back to home.
+          Its box is the hub's visible quarter; everything inside is clipped to the hub circle. */}
+      <button
+        type="button"
+        onClick={() => onClose?.()}
+        aria-label="Close menu and return home"
+        title="Back to home (Esc)"
+        className="group pointer-events-auto absolute bottom-0 left-0 cursor-pointer outline-none"
+        style={{
+          width: CX + CLOSE_R,
+          height: SIZE - (CY - CLOSE_R),
+          clipPath: hubCircle(CLOSE_R),
+          backgroundColor: 'var(--p5-ink, #0b0b0b)',
+        }}
       >
-        <span className="flex items-center gap-2">
-          <kbd className="bg-white px-1.5 py-0.5 text-black font-bold text-[10px]">{touch ? '↻' : '↑↓'}</kbd> {touch ? 'Turn dial' : 'Switch'}
-        </span>
-        <button
-          type="button"
-          onClick={() => onClose?.()}
-          className="flex items-center gap-2 pointer-events-auto hover:opacity-80 transition-opacity cursor-pointer bg-transparent border-none p-0 text-white font-inherit uppercase"
+        {/* bright cyan rim */}
+        <span
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{ clipPath: hubCircle(CLOSE_R - 5), backgroundColor: 'var(--p5-cyan, #2ee9ff)' }}
+        />
+        {/* deep blue core, cut on a slant like the highlight, with a light glint */}
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 overflow-hidden"
+          style={{ clipPath: hubCircle(CLOSE_R - 20) }}
         >
-          <kbd className="border border-white px-1 py-px text-white font-bold text-[10px]">Esc</kbd> Home
-        </button>
+          <span
+            className="absolute inset-0"
+            style={{ clipPath: 'polygon(0% 12%, 100% 0%, 100% 100%, 0% 100%)', backgroundColor: 'var(--p5-blue, #1c45f2)' }}
+          />
+          <span
+            className="absolute inset-0 opacity-45 transition-opacity duration-150 group-hover:opacity-75 group-focus-visible:opacity-75"
+            style={{ clipPath: 'polygon(58% 0%, 78% 0%, 42% 100%, 22% 100%)', background: 'var(--p5-cyan-light, #9ff8ff)' }}
+          />
+        </span>
+        {/* the X: two chunky white bars with a hard black outline and shadow, centred on the
+            visual middle of the hub's visible quarter (its centroid, ~(52, 94) in this box) */}
+        <span
+          aria-hidden="true"
+          className="absolute grid place-items-center transition-transform duration-150 ease-out group-hover:scale-110 group-focus-visible:scale-110 group-active:scale-95"
+          style={{ left: 10, top: 52, width: 84, height: 84 }}
+        >
+          {[45, -45].map((deg) => (
+            <span
+              key={deg}
+              className="col-start-1 row-start-1 block"
+              style={{
+                width: 62,
+                height: 14,
+                background: '#ffffff',
+                border: '3px solid var(--p5-ink, #0b0b0b)',
+                boxShadow: '4px 4px 0 var(--p5-ink, #0b0b0b)',
+                transform: `rotate(${deg}deg)`,
+              }}
+            />
+          ))}
+        </span>
+      </button>
       </div>
+      </motion.div>
+
+      {/* The sweep's leading edge: a long minute hand, drawn like the menu's own clock hand,
+          that sweeps the circle into place and then fades */}
+      {!reduce && (
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute h-0"
+          style={{ left: CX, top: CY, width: SWEEP_HAND, transformOrigin: '0 0' }}
+          initial={{ rotate: SWEEP_START - 90, opacity: 1 }}
+          animate={{ rotate: SWEEP_END - 90, opacity: [1, 1, 0], transition: { ...SWEEP_IN, opacity: { ...SWEEP_IN, times: [0, 0.7, 1] } } }}
+          exit={{ rotate: SWEEP_START - 90, opacity: [0, 1, 1, 0], transition: { ...SWEEP_OUT, opacity: { ...SWEEP_OUT, times: [0, 0.1, 0.85, 1] } } }}
+        >
+          <svg
+            className="absolute left-0 top-0 -translate-y-1/2 overflow-visible"
+            width={SWEEP_HAND}
+            height={30}
+            viewBox={`0 -15 ${SWEEP_HAND} 30`}
+            style={{ filter: 'drop-shadow(0 0 6px var(--p5-cyan, #2ee9ff))' }}
+          >
+            <polygon
+              points={`0,-8 ${SWEEP_HAND - 38},-4 ${SWEEP_HAND - 38},-11 ${SWEEP_HAND},0 ${SWEEP_HAND - 38},11 ${SWEEP_HAND - 38},4 0,8`}
+              fill="#ffffff"
+              stroke="var(--p5-ink, #0b0b0b)"
+              strokeWidth={3.5}
+              strokeLinejoin="round"
+            />
+            <polygon
+              points={`${SWEEP_HAND - 33},-6 ${SWEEP_HAND - 9},0 ${SWEEP_HAND - 33},6`}
+              fill="var(--p5-red, #D92323)"
+            />
+          </svg>
+        </motion.div>
+      )}
     </nav>
   );
 }
